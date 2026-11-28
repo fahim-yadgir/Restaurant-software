@@ -5,6 +5,7 @@ import { SUPPORT, EXPIRY_WARNING_DAYS } from '@/lib/appConfig'
 const titles = {
   dashboard: 'Owner Dashboard',
   billing: 'Customer Billing',
+  bills: 'All Bills',
   menu: 'Menu & GST Setup',
   expenses: 'Expense Book',
   staff: 'Staff & Salary',

@@ -4,12 +4,12 @@ import Button from '@/components/ui/Button'
 import Modal from '@/components/ui/Modal'
 import ExpenseForm from '@/components/expenses/ExpenseForm'
 import {money} from '@/lib/format'
-import {notifyConfirm} from '@/lib/toast'
 import {newId,parsePaidFrom,balancesOf} from '@/lib/pigmy'
 
 export default function ExpensesPage({expenses,setExpenses,accounts=[],entries=[],setEntries}) {
   const [adding,setAdding]=useState(false)
   const [editing,setEditing]=useState(null)
+  const [confirmAction,setConfirmAction]=useState(null) // {title, message, confirmText, onConfirm}
   const balances=balancesOf(accounts,entries)
   const bankName=id=>accounts.find(a=>a.id===id)?.bankName||'Bank account'
   const sorted=[...expenses].sort((a,b)=>String(b.date).localeCompare(String(a.date)))
@@ -42,15 +42,20 @@ export default function ExpensesPage({expenses,setExpenses,accounts=[],entries=[
   }
 
   // Delete: remove the expense and give the amount back to its bank / pigmy account.
-  const remove=async x=>{
+  const remove=x=>{
     const extra=[
       x.accountId?`The ${money(x.amount)} will be added back to ${bankName(x.accountId)}.`:'',
       x.staffId?'This is a staff payment, so that staff member\'s paid / remaining salary will change.':'',
     ].filter(Boolean).join(' ')
-    const ok=await notifyConfirm(`Delete "${x.title}" (${money(x.amount)})? ${extra}`.trim(),'Delete expense?')
-    if(!ok) return
-    if(setExpenses(expenses.filter(e=>e.id!==x.id))===false) return
-    if(x.accountId) setEntries(list=>list.filter(e=>!(e.source==='expense'&&e.sourceId===x.id)))
+    setConfirmAction({
+      title:'Delete expense?',
+      message:`Delete "${x.title}" (${money(x.amount)})? ${extra}`.trim(),
+      confirmText:'Delete expense',
+      onConfirm:()=>{
+        if(setExpenses(expenses.filter(e=>e.id!==x.id))===false) return
+        if(x.accountId) setEntries(list=>list.filter(e=>!(e.source==='expense'&&e.sourceId===x.id)))
+      },
+    })
   }
 
   return (
@@ -86,6 +91,22 @@ export default function ExpensesPage({expenses,setExpenses,accounts=[],entries=[
           </tbody>
         </table>
       </div>
+
+      {confirmAction&&(
+        <Modal title={confirmAction.title} onClose={()=>setConfirmAction(null)}>
+          <p className="text-sm leading-6 text-slate-600">{confirmAction.message}</p>
+          <div className="mt-5 flex justify-end gap-2.5">
+            <Button variant="secondary" onClick={()=>setConfirmAction(null)}>Cancel</Button>
+            <Button
+              onClick={()=>{
+                confirmAction.onConfirm()
+                setConfirmAction(null)
+              }}>
+              {confirmAction.confirmText||'Confirm'}
+            </Button>
+          </div>
+        </Modal>
+      )}
 
       {adding&&(
         <Modal title="Add expense" subtitle="Purchases, bills and other shop expenses" onClose={()=>setAdding(false)}>

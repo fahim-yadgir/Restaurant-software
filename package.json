@@ -12,14 +12,14 @@
     "db:migrate:local": "wrangler d1 migrations apply restrodesk --local",
     "db:migrate:remote": "wrangler d1 migrations apply restrodesk --remote",
     "db:shell:local": "wrangler d1 execute restrodesk --local --command",
-    "keys": "node scripts/generate-keys.mjs"
+    "keys": "node scripts/generate-keys.mjs",
+    "build:app": "vite build --mode electron --outDir dist-app --emptyOutDir",
+    "electron": "npm run build:app && electron .",
+    "postinstall": "electron-builder install-app-deps",
+    "dist": "npm run build:app && electron-builder --win --x64"
   },
   "dependencies": {
-    "hono": "^4.6.0",
-    "lucide-react": "^0.468.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "recharts": "^2.15.0"
+    "better-sqlite3": "^12.2.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
@@ -27,6 +27,52 @@
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "vite": "^6.0.5",
-    "wrangler": "^4.0.0"
+    "wrangler": "^4.0.0",
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.0",
+    "hono": "^4.6.0",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "recharts": "^2.15.0"
+  },
+  "main": "electron/main.cjs",
+  "description": "RestroDesk - offline restaurant billing for Windows",
+  "author": "RestroDesk",
+  "build": {
+    "appId": "com.restrodesk.app",
+    "productName": "RestroDesk",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "dist-app/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "**/node_modules/better-sqlite3/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "RestroDesk",
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

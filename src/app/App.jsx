@@ -7,6 +7,8 @@ import AdminLoginPage from '@/pages/auth/AdminLoginPage'
 import LoginPage from '@/pages/auth/LoginPage'
 import SubscriptionPage from '@/pages/subscription/SubscriptionPage'
 import ForcePasswordPage from '@/pages/auth/ForcePasswordPage'
+import ClockProblemPage from '@/pages/auth/ClockProblemPage'
+import LandingPage from '@/pages/LandingPage'
 
 import usePersistentState from '@/hooks/usePersistentState'
 import useTrustedClock from '@/hooks/useTrustedClock'
@@ -32,7 +34,7 @@ import {
   fetchRestaurants,
   getAdminToken,
 } from '@/lib/adminApi'
-import { readLocal } from '@/lib/localStore'
+import { getText, isDesktopApp, readLocal, removeLocal, setText } from '@/lib/localStore'
 import { getOrCreateDeviceId } from '@/lib/device'
 import { notifyError } from '@/lib/toast'
 
@@ -44,8 +46,11 @@ import {
 } from '@/lib/api'
 
 import {
+  CLOCK_TOLERANCE_MS,
+  getClockSkew,
   getLicenseStatus,
   isLicenseForDevice,
+  syncServerTime,
   trustedNow,
   verifyLicenseToken,
   verifyOwnerPassword,
@@ -79,7 +84,7 @@ export default function App() {
   const [path, setPath] = useState(window.location.pathname)
 
   const [role, setRole] = useState(() =>
-    localStorage.getItem(KEYS.role) === 'owner' ? 'owner' : ''
+    getText(KEYS.role) === 'owner' ? 'owner' : ''
   )
 
   const [isAdmin, setIsAdmin] = useState(() => !!getAdminToken())
@@ -231,11 +236,12 @@ export default function App() {
   // ---------------------------------------------------------------
   // result = { license, token } from the server (or the saved license, for an offline sign-in)
   const startOwnerSession = (result) => {
+    syncServerTime(result.license.issuedAt)
     setLicenseToken(result.token)
     setVerifiedLicense(result.license)
     setLicenseChecked(true)
     setRole('owner')
-    localStorage.setItem(KEYS.role, 'owner')
+    setText(KEYS.role, 'owner')
     go('/dashboard')
   }
 
@@ -244,7 +250,7 @@ export default function App() {
     setLicenseToken('')
     setVerifiedLicense(null)
     setRole('')
-    localStorage.removeItem(KEYS.role)
+    removeLocal(KEYS.role)
     go('/login', true)
   }, [setLicenseToken])
 
@@ -264,8 +270,13 @@ export default function App() {
         deviceId,
       })
 
-      // Every signature is different, so keep the saved license when its content did not change.
-      if (JSON.stringify(fresh.license) !== JSON.stringify(sessionRef.current.license)) {
+      // The server's clock is the real time: this also catches a PC date that was turned back.
+      syncServerTime(fresh.license.issuedAt)
+
+      // issuedAt changes every time, so keep the saved license when nothing else changed.
+      const withoutTime = ({ issuedAt, ...rest }) => JSON.stringify(rest)
+
+      if (withoutTime(fresh.license) !== withoutTime(sessionRef.current.license || {})) {
         setLicenseToken(fresh.token)
         setVerifiedLicense(fresh.license)
       }
@@ -482,7 +493,7 @@ export default function App() {
 
   const ownerLogout = () => {
     setRole('')
-    localStorage.removeItem(KEYS.role)
+    removeLocal(KEYS.role)
     go('/login')
   }
 
@@ -490,7 +501,7 @@ export default function App() {
   // The account stays linked to this device until the software owner resets it.
   const switchRestaurant = () => {
     setRole('')
-    localStorage.removeItem(KEYS.role)
+    removeLocal(KEYS.role)
     setLicenseToken('')
     setVerifiedLicense(null)
     go('/login')
@@ -511,6 +522,7 @@ export default function App() {
         newPassword: next,
       })
 
+      syncServerTime(result.license.issuedAt)
       setLicenseToken(result.token)
       setVerifiedLicense(result.license)
 
@@ -568,6 +580,12 @@ export default function App() {
     )
   }
 
+  // On the website (not the Windows app) visitors only see the home page with the download button.
+  // The owner signs in inside the installed app. (`npm run dev` still allows the owner flow in the browser for testing.)
+  if (!isDesktopApp() && !import.meta.env.DEV) {
+    return <LandingPage />
+  }
+
   // Checking the saved license's signature (a moment at start-up).
   if (!licenseChecked) {
     return (
@@ -603,6 +621,26 @@ export default function App() {
         license={license}
         onLogin={ownerLogin}
         onSwitchRestaurant={switchRestaurant}
+      />
+    )
+  }
+
+  // The PC date is behind the last time the app saw: locked until the date is fixed.
+  if (getClockSkew() > CLOCK_TOLERANCE_MS) {
+    return (
+      <ClockProblemPage
+        pcTime={Date.now()}
+        expectedTime={trustedNow()}
+        onRecheck={async () => {
+          const { error } = await pullLicense()
+
+          if (error) return error
+
+          return getClockSkew() > CLOCK_TOLERANCE_MS
+            ? 'The date and time on this computer are still wrong. Correct them in Windows settings and try again.'
+            : ''
+        }}
+        onLogout={ownerLogout}
       />
     )
   }

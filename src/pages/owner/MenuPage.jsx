@@ -7,16 +7,14 @@ import Button from '@/components/ui/Button'
 import Modal from '@/components/ui/Modal'
 
 import { money } from '@/lib/format'
-import { notifySuccess, notifyError, notifyConfirm } from '@/lib/toast'
-import useOnlineStatus from '@/hooks/useOnlineStatus'
+import { notifySuccess } from '@/lib/toast'
 
 export default function MenuPage({ foods = [], setFoods }) {
   const [show, setShow] = useState(false)
   const [editingFood, setEditingFood] = useState(null)
+  const [confirmDeleteFood, setConfirmDeleteFood] = useState(null)
   const [search, setSearch] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All')
-
-  const online = useOnlineStatus()
 
   // Dynamically detect all portion names
   const portionNames = useMemo(() => {
@@ -87,25 +85,12 @@ export default function MenuPage({ foods = [], setFoods }) {
     })
   }, [foods, search, selectedCategory])
 
-  const requireInternet = () => {
-    if (!navigator.onLine) {
-      notifyError('Internet connection is required to make changes.')
-      return false
-    }
-
-    return true
-  }
-
   const openAddForm = () => {
-    if (!requireInternet()) return
-
     setEditingFood(null)
     setShow(true)
   }
 
   const openEditForm = food => {
-    if (!requireInternet()) return
-
     setEditingFood(food)
     setShow(true)
   }
@@ -116,8 +101,6 @@ export default function MenuPage({ foods = [], setFoods }) {
   }
 
   const toggleFood = food => {
-    if (!requireInternet()) return
-
     setFoods(old =>
       old.map(item =>
         item.id === food.id
@@ -125,39 +108,29 @@ export default function MenuPage({ foods = [], setFoods }) {
           : item
       )
     )
-
-    notifySuccess(
-      food.active
-        ? 'Dish disabled successfully!'
-        : 'Dish enabled successfully!'
-    )
   }
 
   // Soft delete: the dish is hidden from the menu and the billing screen,
   // but it stays stored (deleted: true) so past bills and reports are unchanged.
-  const deleteFood = async food => {
-    if (!requireInternet()) return
+  const deleteFood = food => {
+    setConfirmDeleteFood(food)
+  }
 
-    const ok = await notifyConfirm(
-      `Delete "${food.name}"? It will be removed from the menu and the billing screen. Past bills and reports will not change.`,
-      'Delete dish?'
-    )
-
-    if (!ok) return
-
+  const confirmDelete = () => {
+    if (!confirmDeleteFood) return
+    const targetId = confirmDeleteFood.id
     setFoods(old =>
       old.map(item =>
-        item.id === food.id
+        item.id === targetId
           ? { ...item, deleted: true, active: false, deletedAt: Date.now() }
           : item
       )
     )
+    setConfirmDeleteFood(null)
   }
 
   // Add a new dish OR update an existing dish
   const saveFood = food => {
-    if (!requireInternet()) return
-
     if (editingFood) {
       setFoods(old =>
         old.map(item =>
@@ -170,8 +143,6 @@ export default function MenuPage({ foods = [], setFoods }) {
             : item
         )
       )
-
-      notifySuccess('Food item updated successfully!')
     } else {
       setFoods(old => [
         ...old,
@@ -180,8 +151,6 @@ export default function MenuPage({ foods = [], setFoods }) {
           id: Date.now(),
         },
       ])
-
-      notifySuccess('Food item added successfully!')
     }
 
     closeForm()
@@ -256,18 +225,12 @@ export default function MenuPage({ foods = [], setFoods }) {
 
         <Button
           onClick={openAddForm}
-          disabled={!online}
         >
           <Plus size={16} />
           Add new dish
         </Button>
       </div>
 
-      {!online && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-          Connect to the internet to add or change menu items.
-        </div>
-      )}
 
       {/* Search */}
       <div className="rounded-2xl border border-slate-200 bg-white p-3">
@@ -462,7 +425,6 @@ export default function MenuPage({ foods = [], setFoods }) {
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
-                        disabled={!online}
                         onClick={() => openEditForm(food)}
                         className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-bold text-indigo-600 hover:text-indigo-800 disabled:cursor-not-allowed disabled:opacity-40"
                       >
@@ -472,7 +434,6 @@ export default function MenuPage({ foods = [], setFoods }) {
 
                       <button
                         type="button"
-                        disabled={!online}
                         onClick={() => toggleFood(food)}
                         className="whitespace-nowrap text-xs font-bold text-orange-600 hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-40"
                       >
@@ -481,7 +442,6 @@ export default function MenuPage({ foods = [], setFoods }) {
 
                       <button
                         type="button"
-                        disabled={!online}
                         onClick={() => deleteFood(food)}
                         className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-bold text-rose-600 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
                       >
@@ -513,6 +473,30 @@ export default function MenuPage({ foods = [], setFoods }) {
           Scroll horizontally to view all columns on mobile.
         </div>
       </div>
+
+      {/* Delete confirmation modal */}
+      {confirmDeleteFood && (
+        <Modal
+          title="Delete dish?"
+          size="sm"
+          onClose={() => setConfirmDeleteFood(null)}
+        >
+          <p className="text-sm leading-6 text-slate-600">
+            Delete &ldquo;{confirmDeleteFood.name}&rdquo;? It will be removed from the menu and the billing screen. Past bills and reports will not change.
+          </p>
+          <div className="mt-5 flex justify-end gap-2.5">
+            <Button
+              variant="secondary"
+              onClick={() => setConfirmDeleteFood(null)}
+            >
+              Cancel
+            </Button>
+            <Button onClick={confirmDelete}>
+              Delete dish
+            </Button>
+          </div>
+        </Modal>
+      )}
 
       {/* Add / Edit food modal */}
       {show && (

@@ -6,6 +6,8 @@ import Button from '@/components/ui/Button'
 import Badge from '@/components/ui/Badge'
 import Modal from '@/components/ui/Modal'
 import ChangePasswordForm from '@/components/account/ChangePasswordForm'
+import BackupCard from '@/components/settings/BackupCard'
+import PrinterCard from '@/components/settings/PrinterCard'
 import { formatDate } from '@/lib/registry'
 import { requireOnline } from '@/lib/requireOnline'
 
@@ -20,19 +22,24 @@ export default function SettingsPage({
   const [gstin, setGstin] = useState(profile?.gstin || '')
   const [address, setAddress] = useState(profile?.address || '')
   const [pwOpen, setPwOpen] = useState(false)
+  const [notice, setNotice] = useState(null) // { title, message }
 
   const saveSettings = () => {
     try {
-      requireOnline()
-
       onSaveProfile({
         gstin: gstin.trim(),
         address: address.trim(),
       })
 
-      window.alert('Restaurant settings updated successfully!')
+      setNotice({
+        title: 'Settings saved',
+        message: 'Restaurant settings updated successfully!',
+      })
     } catch (error) {
-      window.alert(error.message)
+      setNotice({
+        title: 'Could not save settings',
+        message: error.message,
+      })
     }
   }
 
@@ -99,6 +106,10 @@ export default function SettingsPage({
         </Button>
       </div>
 
+      <PrinterCard restaurant={{ name: license.restaurantName, address: profile?.address, gstin: profile?.gstin }} />
+
+      <BackupCard license={license} />
+
       <div className="rounded-2xl border border-slate-200 bg-white p-5">
         <b>Account & security</b>
         <p className="mt-1 text-sm text-slate-500">
@@ -113,7 +124,10 @@ export default function SettingsPage({
                 requireOnline()
                 setPwOpen(true)
               } catch (error) {
-                window.alert(error.message)
+                setNotice({
+                  title: 'Action unavailable',
+                  message: error.message,
+                })
               }
             }}
           >
@@ -125,6 +139,21 @@ export default function SettingsPage({
           </Button>
         </div>
       </div>
+
+      {notice && (
+        <Modal
+          title={notice.title}
+          size="sm"
+          onClose={() => setNotice(null)}
+        >
+          <p className="text-sm leading-6 text-slate-600">{notice.message}</p>
+          <div className="mt-5 flex justify-end">
+            <Button onClick={() => setNotice(null)}>
+              OK
+            </Button>
+          </div>
+        </Modal>
+      )}
 
       {pwOpen && (
         <Modal
@@ -139,7 +168,10 @@ export default function SettingsPage({
                 requireOnline()
                 const result = await onChangePassword(...args)
                 if (!result) {
-                  window.alert('Password changed successfully!')
+                  setNotice({
+                    title: 'Password updated',
+                    message: 'Password changed successfully!',
+                  })
                 }
                 return result
               } catch (error) {

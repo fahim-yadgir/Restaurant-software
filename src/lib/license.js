@@ -1,28 +1,68 @@
 import { DAY_MS } from '@/lib/registry'
 import { LICENSE_PUBLIC_KEY } from '@/lib/licenseKey'
+import { getText, setText } from '@/lib/localStore'
 
 const LAST_SEEN_KEY = 'rd_last_seen'
 
+// ---------------------------------------------------------------
+// Trusted clock. The plan's end is checked against this, not against the PC clock, so putting the
+// PC date back does not give free days:
+//  - the latest time ever seen is saved on this computer and never goes backwards;
+//  - while the app runs, time keeps moving with the computer's own stopwatch (performance.now),
+//    which changing the date does not affect;
+//  - every online sign-in / refresh brings the server's time, which is trusted over everything else;
+//  - if the PC date is far behind this trusted time, the app locks until the date is fixed (see ClockProblemPage).
+// ---------------------------------------------------------------
+export const CLOCK_TOLERANCE_MS = 10 * 60 * 1000
+const SAVE_EVERY_MS = 30 * 1000
+
+let lastSeen = null
+let lastPerf = 0
+let lastSaved = 0
+
+function loadClock() {
+  if (lastSeen !== null) return
+
+  lastSeen = Number(getText(LAST_SEEN_KEY)) || 0
+  lastSaved = lastSeen
+  lastPerf = performance.now()
+}
+
 export function trustedNow() {
-  const real = Date.now()
+  loadClock()
 
-  let last = 0
+  const perf = performance.now()
+  const moved = lastSeen + Math.max(0, perf - lastPerf)
+  const value = Math.max(Date.now(), moved)
 
-  try {
-    last = Number(localStorage.getItem(LAST_SEEN_KEY)) || 0
-  } catch {
-    // Ignore unavailable local storage.
-  }
+  lastSeen = value
+  lastPerf = perf
 
-  const value = Math.max(real, last)
-
-  try {
-    localStorage.setItem(LAST_SEEN_KEY, String(value))
-  } catch {
-    // Ignore unavailable local storage.
+  if (value - lastSaved >= SAVE_EVERY_MS) {
+    setText(LAST_SEEN_KEY, String(value))
+    lastSaved = value
   }
 
   return value
+}
+
+// How far (ms) the PC clock is behind the trusted time. 0 when it is fine.
+export function getClockSkew() {
+  loadClock()
+
+  return Math.max(0, lastSeen - Date.now())
+}
+
+// The server's time (license.issuedAt) is the truth at that moment.
+export function syncServerTime(serverNow) {
+  if (!Number.isFinite(serverNow)) return
+
+  loadClock()
+
+  lastSeen = serverNow
+  lastPerf = performance.now()
+  lastSaved = serverNow
+  setText(LAST_SEEN_KEY, String(serverNow))
 }
 
 // ---------------------------------------------------------------

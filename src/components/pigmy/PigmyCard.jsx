@@ -6,7 +6,7 @@ import {maskAccount} from '@/lib/pigmy'
 
 const tone={Active:'green',Matured:'orange',Closed:'slate'}
 
-export default function PigmyCard({account,sum,onQuickDeposit,onDeposit,onWithdraw,onHistory,onEdit,onToggleClosed}) {
+export default function PigmyCard({account,sum,onQuickDeposit,onDeposit,onWithdraw,onHistory,onEdit,onDelete,onToggleClosed}) {
   const closed=account.status==='Closed'
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -62,7 +62,10 @@ export default function PigmyCard({account,sum,onQuickDeposit,onDeposit,onWithdr
         </div>
         <div className="flex justify-between pt-1 text-xs font-bold">
           <button type="button" onClick={onEdit} className="inline-flex items-center gap-1 text-slate-600 hover:text-orange-600"><Pencil size={12}/> Edit details</button>
-          <button type="button" onClick={onToggleClosed} className="text-slate-500 hover:text-orange-600">{closed?'Reopen account':'Close account'}</button>
+          <span className="flex gap-3">
+            {onDelete&&<button type="button" onClick={onDelete} className="text-slate-400 hover:text-rose-600">Delete</button>}
+            <button type="button" onClick={onToggleClosed} className="text-slate-500 hover:text-orange-600">{closed?'Reopen account':'Close account'}</button>
+          </span>
         </div>
       </div>
     </div>

@@ -6,17 +6,26 @@ import Button from '@/components/ui/Button'
 
 import {
   COPY_OPTIONS,
+  DEFAULT_CUSTOM_MM,
+  MAX_PAPER_MM,
+  MIN_PAPER_MM,
   PAPER_OPTIONS,
-  PAPER_WIDTH_PX,
   buildReceiptHtml,
+  paperPreviewPx,
+  paperWidthMm,
   printReceipt,
 } from '@/lib/receipt'
 
+import { getText, setText } from '@/lib/localStore'
+
 const PAPER_KEY = 'rd_receipt_paper'
+const CUSTOM_MM_KEY = 'rd_receipt_mm'
 
 const readPaper = () => {
   try {
-    return localStorage.getItem(PAPER_KEY) === '80' ? '80' : '58'
+    const saved = getText(PAPER_KEY)
+
+    return saved === '80' || saved === 'custom' ? saved : '58'
   } catch {
     return '58'
   }
@@ -29,10 +38,13 @@ const selectClass =
 export default function InvoiceModal({ bill, restaurant, onClose }) {
   const [copy, setCopy] = useState('customer')
   const [paper, setPaper] = useState(readPaper)
+  const [customText, setCustomText] = useState(() => getText(CUSTOM_MM_KEY) || String(DEFAULT_CUSTOM_MM))
+
+  const widthMm = paperWidthMm(paper, customText)
 
   const html = useMemo(
-    () => (bill ? buildReceiptHtml({ bill, restaurant, copy, paper }) : ''),
-    [bill, restaurant, copy, paper]
+    () => (bill ? buildReceiptHtml({ bill, restaurant, copy, paper, customMm: customText }) : ''),
+    [bill, restaurant, copy, paper, customText]
   )
 
   if (!bill) return null
@@ -41,17 +53,22 @@ export default function InvoiceModal({ bill, restaurant, onClose }) {
     setPaper(value)
 
     try {
-      localStorage.setItem(PAPER_KEY, value)
+      setText(PAPER_KEY, value)
     } catch {
       // Ignore unavailable local storage.
     }
+  }
+
+  const changeCustom = (value) => {
+    setCustomText(value)
+    setText(CUSTOM_MM_KEY, value)
   }
 
   const missingDetails = !restaurant?.address || !restaurant?.gstin
 
   return (
     <Modal
-      title={`Invoice ${bill.id}`}
+      title={`Bill No ${bill.id}`}
       subtitle="Choose the copy and paper size, then print one slip"
       onClose={onClose}
     >
@@ -85,6 +102,24 @@ export default function InvoiceModal({ bill, restaurant, onClose }) {
             ))}
           </select>
         </label>
+
+        {paper === 'custom' && (
+          <label className="block text-xs font-semibold text-slate-600 sm:col-span-2">
+            Paper width (mm)
+            <input
+              type="number"
+              inputMode="numeric"
+              min={MIN_PAPER_MM}
+              max={MAX_PAPER_MM}
+              value={customText}
+              onChange={(e) => changeCustom(e.target.value)}
+              className={selectClass}
+            />
+            <span className="mt-1 block font-normal text-slate-400">
+              Measure the width of your paper roll in mm ({MIN_PAPER_MM} to {MAX_PAPER_MM}). Now printing at {widthMm} mm.
+            </span>
+          </label>
+        )}
       </div>
 
       {missingDetails && (
@@ -96,7 +131,7 @@ export default function InvoiceModal({ bill, restaurant, onClose }) {
 
       <div className="mt-4 overflow-x-auto rounded-xl bg-slate-100 p-3">
         <iframe
-          key={paper}
+          key={`${paper}-${widthMm}`}
           title="Receipt preview"
           srcDoc={html}
           onLoad={(e) => {
@@ -106,7 +141,7 @@ export default function InvoiceModal({ bill, restaurant, onClose }) {
               e.target.style.height = `${doc.documentElement.scrollHeight + 4}px`
             }
           }}
-          style={{ width: PAPER_WIDTH_PX[paper], height: 420 }}
+          style={{ width: paperPreviewPx(widthMm), height: 420 }}
           className="mx-auto block border-0 bg-white shadow"
         />
       </div>
@@ -116,7 +151,7 @@ export default function InvoiceModal({ bill, restaurant, onClose }) {
           Close
         </Button>
 
-        <Button onClick={() => printReceipt(html)}>
+        <Button onClick={() => printReceipt(html, widthMm)}>
           <Printer size={15} />
           Print {copy === 'owner' ? 'owner' : 'customer'} copy
         </Button>

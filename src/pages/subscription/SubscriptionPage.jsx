@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LockKeyhole, Wifi, Phone, Mail, MessageCircle, CalendarClock } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import { SUPPORT } from '@/lib/appConfig'
@@ -13,6 +13,16 @@ export default function SubscriptionPage({ license, onCheckRenewal }) {
     setMessage('')
     try { setMessage(await onCheckRenewal()) } finally { setBusy(false) }
   }
+  // While this screen is open, quietly look for the renewal every minute when the PC is online.
+  // When the admin has renewed, the app opens by itself (no button press needed).
+  const latestCheck = useRef(onCheckRenewal)
+  latestCheck.current = onCheckRenewal // the app re-renders every second, so the timer must not depend on it
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (navigator.onLine) latestCheck.current().catch(() => {})
+    }, 60 * 1000)
+    return () => window.clearInterval(timer)
+  }, [])
   return <div className="expiry-screen"><div className="expiry-card">
     <div className="expiry-icon"><LockKeyhole size={28}/></div><span className="eyebrow">SUBSCRIPTION EXPIRED</span>
     <h2>{license.restaurantName}: plan ended</h2>

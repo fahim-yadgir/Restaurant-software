@@ -1,6 +1,7 @@
 import {
   LayoutDashboard,
   Receipt,
+  FileText,
   Utensils,
   Wallet,
   Users,
@@ -22,6 +23,7 @@ import { EXPIRY_WARNING_DAYS } from '@/lib/appConfig'
 const links = [
   ['Dashboard', 'dashboard', LayoutDashboard],
   ['Billing', 'billing', Receipt],
+  ['Bills', 'bills', FileText],
   ['Menu & GST', 'menu', Utensils],
   ['Expenses', 'expenses', Wallet],
   ['Staff', 'staff', Users],

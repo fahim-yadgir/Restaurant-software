@@ -52,3 +52,11 @@ export const defaultPrice = (days) => PLAN_PRICES[days] ?? 0
 
 // Show a warning banner to the owner when this many days (or fewer) remain.
 export const EXPIRY_WARNING_DAYS = 7
+
+// Windows installer shown on the home page. After `npm run dist`, upload the .exe to R2 (or anywhere public)
+// and paste its public link in `url`. While `url` is empty the button shows "coming soon".
+export const DOWNLOAD = {
+  url: '',
+  version: '1.0.0',
+  size: 'about 100 MB',
+}

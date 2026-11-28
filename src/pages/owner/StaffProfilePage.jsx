@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {ArrowLeft,Pencil,Banknote,HandCoins,Phone,CalendarDays} from 'lucide-react'
+import {ArrowLeft,Pencil,Banknote,HandCoins,Phone,CalendarDays,Trash2} from 'lucide-react'
 import Button from '@/components/ui/Button'
 import Badge from '@/components/ui/Badge'
 import Modal from '@/components/ui/Modal'
@@ -12,9 +12,11 @@ import {staffLedger,fmtDay,monthLabel,initials} from '@/lib/staff'
 const card='rounded-2xl border border-slate-200 bg-white p-5'
 
 // One staff member's profile + manage page: summary, pay salary / advance, month-wise and full payment history.
-export default function StaffProfilePage({member,expenses,setExpenses,accounts=[],entries=[],setEntries,onBack,onUpdate}) {
+export default function StaffProfilePage({member,expenses,setExpenses,accounts=[],entries=[],setEntries,onBack,onUpdate,onDelete}) {
   const [payType,setPayType]=useState(null)     // 'Salary' | 'Advance' | null
   const [editing,setEditing]=useState(false)
+  const [editPayment,setEditPayment]=useState(null) // the payment being edited
+  const [confirmAction,setConfirmAction]=useState(null) // {title, message, confirmText, onConfirm}
   const balances=balancesOf(accounts,entries)
   const bankName=id=>accounts.find(a=>a.id===id)?.bankName||'Bank account'
   const l=staffLedger(member,expenses)
@@ -26,6 +28,51 @@ export default function StaffProfilePage({member,expenses,setExpenses,accounts=[
     setExpenses([{id,date,title:`${type} – ${member.name}`,amount,category:'Salary',mode,staffId:member.id,payType:type,note,...(accountId?{accountId}:{})},...expenses])
     if(accountId) setEntries(old=>[...old,{id:newId(),accountId,date,type:'withdraw',amount,note:`${type} paid to ${member.name}`,source:'expense',sourceId:id}])
     setPayType(null)
+  }
+
+  // Edit a payment: update the expense and keep its linked bank / pigmy entry in step.
+  const savePayment=({type,amount,paidFrom,date,note})=>{
+    const old=editPayment
+    const {mode,accountId}=parsePaidFrom(paidFrom)
+    const updated={...old,date,title:`${type} – ${member.name}`,amount,mode,payType:type,note}
+    if(accountId) updated.accountId=accountId; else delete updated.accountId
+    if(setExpenses(expenses.map(x=>x.id===old.id?updated:x))===false) return
+    setEntries(list=>{
+      const rest=list.filter(e=>!(e.source==='expense'&&e.sourceId===old.id))
+      if(!accountId) return rest
+      const linked=list.find(e=>e.source==='expense'&&e.sourceId===old.id)
+      return [...rest,{id:linked?.id||newId(),accountId,date,type:'withdraw',amount,note:`${type} paid to ${member.name}`,source:'expense',sourceId:old.id}]
+    })
+    setEditPayment(null)
+  }
+
+  // Cancel a payment: it disappears from Expenses and the Daybook too, and a bank amount is given back.
+  const removePayment=x=>{
+    const back=x.accountId?` The ${money(x.amount)} will be added back to ${bankName(x.accountId)}.`:''
+    setConfirmAction({
+      title:'Delete payment?',
+      message:`Delete this ${x.payType||'payment'} of ${money(x.amount)} paid to ${member.name} on ${fmtDay(x.date)}? It will also be removed from Expenses and the Daybook.${back}`,
+      confirmText:'Delete payment',
+      onConfirm:()=>{
+        if(setExpenses(expenses.filter(e=>e.id!==x.id))===false) return
+        if(x.accountId) setEntries(list=>list.filter(e=>!(e.source==='expense'&&e.sourceId===x.id)))
+      },
+    })
+  }
+
+  // Deleting removes the staff profile only. Salary / advance payments already made stay in
+  // Expenses and the Daybook (their title keeps the staff name), so the accounts do not change.
+  const remove=()=>{
+    const payments=expenses.filter(x=>x.staffId===member.id).length
+    const note=payments>0
+      ?`${payments} salary / advance payment${payments===1?'':'s'} already made stay in Expenses and the Daybook, so your accounts do not change.`
+      :'No payments were made to this staff member.'
+    setConfirmAction({
+      title:'Delete staff member',
+      message:`Delete ${member.name}? The profile and salary ledger will be removed. ${note}`,
+      confirmText:'Delete staff',
+      onConfirm:()=>onDelete(),
+    })
   }
 
   return (
@@ -48,6 +95,7 @@ export default function StaffProfilePage({member,expenses,setExpenses,accounts=[
           <Button variant="secondary" onClick={()=>setEditing(true)}><Pencil size={14}/> Edit details</Button>
           <Button variant="secondary" onClick={()=>setPayType('Advance')}><HandCoins size={15}/> Give advance</Button>
           <Button onClick={()=>setPayType('Salary')}><Banknote size={15}/> Pay salary</Button>
+          <Button variant="secondary" onClick={remove}><Trash2 size={14}/> Delete</Button>
         </div>
       </div>
 
@@ -92,9 +140,9 @@ export default function StaffProfilePage({member,expenses,setExpenses,accounts=[
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[520px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs text-slate-500"><tr>{['Date','Type','Paid from','Note','Amount'].map(h=><th key={h} className="px-5 py-3 font-semibold">{h}</th>)}</tr></thead>
+              <thead className="bg-slate-50 text-xs text-slate-500"><tr>{['Date','Type','Paid from','Note','Amount','Actions'].map(h=><th key={h} className="px-5 py-3 font-semibold">{h}</th>)}</tr></thead>
               <tbody>
-                {l.history.length===0&&<tr><td colSpan={5} className="px-5 py-10 text-center text-slate-400">No payments yet. Use “Pay salary” or “Give advance”.</td></tr>}
+                {l.history.length===0&&<tr><td colSpan={6} className="px-5 py-10 text-center text-slate-400">No payments yet. Use “Pay salary” or “Give advance”.</td></tr>}
                 {l.history.map(x=>(
                   <tr key={x.id} className="border-t border-slate-100">
                     <td className="whitespace-nowrap px-5 py-3 text-slate-500">{fmtDay(x.date)}</td>
@@ -102,6 +150,10 @@ export default function StaffProfilePage({member,expenses,setExpenses,accounts=[
                     <td className="px-5 py-3 text-slate-500">{x.accountId?`Bank · ${bankName(x.accountId)}`:x.mode}</td>
                     <td className="px-5 py-3 text-slate-500">{x.note||'—'}</td>
                     <td className="px-5 py-3 font-bold">{money(x.amount)}</td>
+                    <td className="whitespace-nowrap px-5 py-3">
+                      <button type="button" title="Edit payment" onClick={()=>setEditPayment(x)} className="mr-1 rounded-lg p-1.5 text-slate-400 hover:bg-orange-50 hover:text-orange-600"><Pencil size={15}/></button>
+                      <button type="button" title="Delete payment" onClick={()=>removePayment(x)} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15}/></button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -110,11 +162,31 @@ export default function StaffProfilePage({member,expenses,setExpenses,accounts=[
         </div>
       </div>
 
-      <p className="text-xs leading-5 text-slate-500">Example: salary ₹10,000 and total paid ₹12,000 → ₹2,000 is carried forward and deducted from next month, so next month payable is ₹8,000. Every payment is also saved in Expenses (category Salary) and the Daybook. Payments are never deleted.</p>
+      <p className="text-xs leading-5 text-slate-500">Example: salary ₹10,000 and total paid ₹12,000 → ₹2,000 is carried forward and deducted from next month, so next month payable is ₹8,000. Every payment is also saved in Expenses (category Salary) and the Daybook. You can edit or delete a payment from the history if it was entered by mistake.</p>
 
+      {confirmAction&&(
+        <Modal title={confirmAction.title} onClose={()=>setConfirmAction(null)}>
+          <p className="text-sm leading-6 text-slate-600">{confirmAction.message}</p>
+          <div className="mt-5 flex justify-end gap-2.5">
+            <Button variant="secondary" onClick={()=>setConfirmAction(null)}>Cancel</Button>
+            <Button
+              onClick={()=>{
+                confirmAction.onConfirm()
+                setConfirmAction(null)
+              }}>
+              {confirmAction.confirmText||'Confirm'}
+            </Button>
+          </div>
+        </Modal>
+      )}
       {payType&&(
         <Modal title={payType==='Advance'?'Give advance':'Pay salary'} subtitle={`${member.name} · remaining this month ${money(l.remaining)}`} onClose={()=>setPayType(null)}>
           <StaffPaymentForm defaultType={payType} remaining={l.remaining} accounts={accounts} balances={balances} onPay={pay} onCancel={()=>setPayType(null)}/>
+        </Modal>
+      )}
+      {editPayment&&(
+        <Modal title="Edit payment" subtitle={`${member.name} · ${fmtDay(editPayment.date)}`} onClose={()=>setEditPayment(null)}>
+          <StaffPaymentForm initial={editPayment} remaining={0} accounts={accounts} balances={balances} onPay={savePayment} onCancel={()=>setEditPayment(null)}/>
         </Modal>
       )}
       {editing&&(

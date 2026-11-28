@@ -77,7 +77,8 @@ export const licensePayload = (row) => ({
 
 // Signed license + the readable payload, ready to send to the app.
 export async function issueLicense(row, env) {
-  const license = licensePayload(row)
+  // issuedAt = the server's clock right now. The PC uses it to catch a wrong or turned-back date.
+  const license = { ...licensePayload(row), issuedAt: Date.now() }
 
   return { license, token: await signLicense(license, env) }
 }

@@ -35,8 +35,10 @@ export default function BillingPage({foods,onSaveBill,restaurantName,accounts=[]
     const taxable=Math.max(0,subtotal-disc)
     const tax=cart.reduce((s,x)=>s+x.price*x.qty*(x.gst||0)/100,0)*(taxable/(subtotal||1))
     const linked=(payment==='UPI'||payment==='Card')&&accounts.some(a=>a.id===accountId)?accountId:''
-    const bill={id:`INV-${Date.now().toString().slice(-6)}`,items:cart,subtotal,discount:disc,tax,total:Math.round(taxable+tax),payment,orderType,date:localDate(),time:new Date().toTimeString().slice(0,5),...(linked?{accountId:linked}:{})}
-    onSaveBill(bill)
+    const draft={items:cart,subtotal,discount:disc,tax,total:Math.round(taxable+tax),payment,orderType,date:localDate(),time:new Date().toTimeString().slice(0,5),...(linked?{accountId:linked}:{})}
+    // The app gives the next bill number (1, 2, 3 ...) and returns the saved bill.
+    const bill=onSaveBill(draft)
+    if(!bill) return
     setInvoice(bill)
     setCart([])
     setDiscount('0')

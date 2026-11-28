@@ -6,6 +6,7 @@ import PigmyForm from '@/components/pigmy/PigmyForm'
 import PigmyCard from '@/components/pigmy/PigmyCard'
 import PigmyEntryModal from '@/components/pigmy/PigmyEntryModal'
 import PigmyHistoryModal from '@/components/pigmy/PigmyHistoryModal'
+import {notifyError} from '@/lib/toast'
 import {money} from '@/lib/format'
 import {summarize,localDate,newId} from '@/lib/pigmy'
 
@@ -14,6 +15,8 @@ export default function PigmyPage({accounts,setAccounts,entries,setEntries}) {
   const [editId,setEditId]=useState(null)
   const [entryModal,setEntryModal]=useState(null)   // {accountId,type}
   const [historyId,setHistoryId]=useState(null)
+  const [editEntry,setEditEntry]=useState(null)    // manual entry being edited
+  const [confirmAction,setConfirmAction]=useState(null) // {title, message, confirmText, variant, onConfirm}
 
   const sums=Object.fromEntries(accounts.map(a=>[a.id,summarize(a,entries)]))
   const totalInvested=accounts.reduce((s,a)=>s+sums[a.id].balance,0)
@@ -29,8 +32,43 @@ export default function PigmyPage({accounts,setAccounts,entries,setEntries}) {
 
   const toggleClosed=a=>{
     const closing=a.status!=='Closed'
-    if(closing&&!window.confirm(`Close the ${a.bankName} account? You can reopen it later.`)) return
-    setAccounts(accounts.map(x=>x.id===a.id?{...x,status:closing?'Closed':'Active'}:x))
+    const applyToggle=()=>setAccounts(accounts.map(x=>x.id===a.id?{...x,status:closing?'Closed':'Active'}:x))
+
+    if(!closing){
+      applyToggle()
+      return
+    }
+
+    setConfirmAction({
+      title:'Close pigmy account?',
+      message:`Close the ${a.bankName} account? You can reopen it later.`,
+      confirmText:'Close account',
+      variant:'primary',
+      onConfirm:applyToggle,
+    })
+  }
+
+  // Delete an account that was made by mistake. An account with transactions can only be closed,
+  // because its deposits / withdrawals belong to the accounts, bills and expenses.
+  const deleteAccount=a=>{
+    const used=entries.filter(e=>e.accountId===a.id).length
+    if(used>0){
+      notifyError(`${a.bankName} has ${used} transaction${used===1?'':'s'}, so it cannot be deleted. Close the account instead.`)
+      return
+    }
+    setConfirmAction({
+      title:'Delete account?',
+      message:`Delete the ${a.bankName}${a.accountName?` · ${a.accountName}`:''} account? It has no transactions.`,
+      confirmText:'Delete account',
+      variant:'primary',
+      onConfirm:()=>setAccounts(accounts.filter(x=>x.id!==a.id)),
+    })
+  }
+
+  // Edit a manual deposit / withdrawal (same entry, new amount / date / note).
+  const saveEntryEdit=data=>{
+    setEntries(old=>old.map(x=>x.id===editEntry.id?{...x,date:data.date,amount:data.amount,note:data.note}:x))
+    setEditEntry(null)
   }
 
   const reverse=e=>{
@@ -72,6 +110,23 @@ export default function PigmyPage({accounts,setAccounts,entries,setEntries}) {
         </Modal>
       )}
 
+      {confirmAction&&(
+        <Modal title={confirmAction.title} size="sm" onClose={()=>setConfirmAction(null)}>
+          <p className="text-sm leading-6 text-slate-600">{confirmAction.message}</p>
+          <div className="mt-5 flex justify-end gap-2.5">
+            <Button variant="secondary" onClick={()=>setConfirmAction(null)}>Cancel</Button>
+            <Button
+              variant={confirmAction.variant||'primary'}
+              onClick={()=>{
+                confirmAction.onConfirm()
+                setConfirmAction(null)
+              }}>
+              {confirmAction.confirmText||'Confirm'}
+            </Button>
+          </div>
+        </Modal>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-3">
         {[['Total balance in accounts',money(totalInvested)],['Active accounts',String(activeCount)],['Pending deposits',money(totalPending)]].map(([a,b])=>(
           <div key={a} className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -91,6 +146,7 @@ export default function PigmyPage({accounts,setAccounts,entries,setEntries}) {
                 onWithdraw={()=>setEntryModal({accountId:a.id,type:'withdraw'})}
                 onHistory={()=>setHistoryId(a.id)}
                 onEdit={()=>{setShowForm(false);setEditId(a.id)}}
+                onDelete={()=>deleteAccount(a)}
                 onToggleClosed={()=>toggleClosed(a)}/>
             ))}
           </div>}
@@ -100,7 +156,8 @@ export default function PigmyPage({accounts,setAccounts,entries,setEntries}) {
       </div>
 
       {modalAccount&&<PigmyEntryModal key={entryModal.type+modalAccount.id} account={modalAccount} type={entryModal.type} balance={sums[modalAccount.id].balance} onSave={e=>{addEntry(e);setEntryModal(null)}} onClose={()=>setEntryModal(null)}/>}
-      {historyAccount&&<PigmyHistoryModal account={historyAccount} entries={entries} onReverse={reverse} onClose={()=>setHistoryId(null)}/>}
+      {historyAccount&&<PigmyHistoryModal account={historyAccount} entries={entries} onReverse={reverse} onEdit={setEditEntry} onClose={()=>setHistoryId(null)}/>}
+      {editEntry&&accounts.find(a=>a.id===editEntry.accountId)&&<PigmyEntryModal key={editEntry.id} account={accounts.find(a=>a.id===editEntry.accountId)} type={editEntry.type} initial={editEntry} balance={sums[editEntry.accountId].balance} onSave={saveEntryEdit} onClose={()=>setEditEntry(null)}/>}
     </div>
   )
 }

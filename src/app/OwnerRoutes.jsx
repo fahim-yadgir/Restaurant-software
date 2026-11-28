@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import AppLayout from '@/components/layout/AppLayout'
 
 import DashboardPage from '@/pages/owner/DashboardPage'
 import BillingPage from '@/pages/owner/BillingPage'
+import BillsPage from '@/pages/owner/BillsPage'
 import MenuPage from '@/pages/owner/MenuPage'
 import ExpensesPage from '@/pages/owner/ExpensesPage'
 import StaffPage from '@/pages/owner/StaffPage'
@@ -15,15 +16,7 @@ import SettingsPage from '@/pages/owner/SettingsPage'
 
 import usePersistentState from '@/hooks/usePersistentState'
 
-import {
-  initialFoods,
-  initialExpenses,
-  initialStaff,
-  initialPigmy,
-  initialPigmyEntries,
-} from '@/lib/demoData'
-
-import { newId } from '@/lib/pigmy'
+import { balancesOf, localDate, newId } from '@/lib/pigmy'
 
 import {
   cleanExpenses,
@@ -32,7 +25,7 @@ import {
   cleanPigmyEntries,
 } from '@/lib/seedCleanup'
 
-import { notifySuccess } from '@/lib/toast'
+import { notifyError, notifySuccess } from '@/lib/toast'
 
 const DATA_KEYS = {
   foods: 'rd_foods',
@@ -69,7 +62,7 @@ export default function OwnerRoutes({
     }
   }, [])
 
-  // Prevent all changes when internet is unavailable.
+  // Only the password change needs the internet (the password is kept on the server too).
   const checkInternet = () => {
     const connected =
       typeof navigator !== 'undefined' && navigator.onLine
@@ -97,18 +90,18 @@ export default function OwnerRoutes({
 
   const [foods, setFoods] = usePersistentState(
     DATA_KEYS.foods,
-    initialFoods
+    []
   )
 
   const [expenses, setExpenses] = usePersistentState(
     DATA_KEYS.expenses,
-    initialExpenses,
+    [],
     cleanExpenses
   )
 
   const [staff, setStaff] = usePersistentState(
     DATA_KEYS.staff,
-    initialStaff,
+    [],
     cleanStaff
   )
 
@@ -119,13 +112,13 @@ export default function OwnerRoutes({
 
   const [pigmy, setPigmy] = usePersistentState(
     DATA_KEYS.pigmy,
-    initialPigmy,
+    [],
     cleanPigmy
   )
 
   const [pigmyEntries, setPigmyEntries] = usePersistentState(
     DATA_KEYS.pigmyEntries,
-    initialPigmyEntries,
+    [],
     cleanPigmyEntries
   )
 
@@ -133,10 +126,8 @@ export default function OwnerRoutes({
   // but are hidden from the Menu and Billing screens.
   const liveFoods = foods.filter((food) => !food.deleted)
 
-  // Common function for protected updates.
+  // All data is stored on this PC, so saving never needs the internet.
   const updateData = (setter, value, successMessage) => {
-    if (!checkInternet()) return false
-
     setter(value)
 
     notifySuccess(successMessage)
@@ -190,9 +181,55 @@ export default function OwnerRoutes({
     (account) => account.status !== 'Closed'
   )
 
-  // Save bill and optional Pigmy deposit.
-  const saveBill = (bill) => {
-    if (!checkInternet()) return false
+  // Cancelled bills stay in the Bills list but are not counted anywhere else.
+  const activeBills = bills.filter((bill) => !bill.cancelled)
+
+  // Cancel a bill (never deleted). A deposit made to a pigmy / bank account is taken back.
+  const cancelBill = (id, reason) => {
+    const bill = bills.find((item) => item.id === id)
+
+    if (!bill || bill.cancelled) return false
+
+    if (bill.accountId) {
+      const balance = balancesOf(pigmy, pigmyEntries)[bill.accountId] || 0
+
+      if (balance < bill.total) {
+        notifyError('This bill cannot be cancelled: its money was already used from the linked account.')
+        return false
+      }
+
+      setPigmyEntries((old) => old.filter((entry) => !(entry.source === 'bill' && entry.sourceId === id)))
+    }
+
+    updateData(
+      setBills,
+      (old) =>
+        old.map((item) =>
+          item.id === id
+            ? { ...item, cancelled: true, cancelReason: reason, cancelledOn: localDate(), cancelledAt: new Date().toTimeString().slice(0, 5) }
+            : item
+        ),
+      'Bill cancelled.'
+    )
+
+    return true
+  }
+
+  // Bill numbers run 1, 2, 3 ... without gaps (cancelled bills keep their number).
+  // Older bills with letters in the number (INV-123456) are ignored when counting.
+  const lastBillNo = useRef(0)
+
+  const nextBillNo = () => {
+    const highest = bills.reduce((max, item) => (/^\d+$/.test(String(item.id)) ? Math.max(max, Number(item.id)) : max), 0)
+
+    lastBillNo.current = Math.max(lastBillNo.current, highest) + 1
+
+    return lastBillNo.current
+  }
+
+  // Save bill and optional Pigmy deposit. Returns the saved bill (with its number).
+  const saveBill = (draft) => {
+    const bill = { id: nextBillNo(), ...draft }
 
     setBills((old) => [bill, ...old])
 
@@ -214,7 +251,7 @@ export default function OwnerRoutes({
 
     notifySuccess('Bill saved successfully!')
 
-    return true
+    return bill
   }
 
   // Selected staff member.
@@ -234,6 +271,21 @@ export default function OwnerRoutes({
           phone={license.ownerMobile}
           accounts={openAccounts}
           onSaveBill={saveBill}
+        />
+      )
+      break
+
+    case 'bills':
+      content = (
+        <BillsPage
+          bills={bills}
+          restaurant={{
+            name: restaurantName,
+            address: profile?.address,
+            gstin: profile?.gstin,
+            phone: license.ownerMobile,
+          }}
+          onCancelBill={cancelBill}
         />
       )
       break
@@ -269,6 +321,14 @@ export default function OwnerRoutes({
           entries={pigmyEntries}
           setEntries={updatePigmyEntries}
           onBack={() => setStaffId(null)}
+          onDelete={() => {
+            updateData(
+              setStaff,
+              (old) => old.filter((member) => member.id !== staffMember.id),
+              'Staff member deleted.'
+            )
+            setStaffId(null)
+          }}
           onUpdate={(data) =>
             updateStaff((old) =>
               old.map((member) =>
@@ -310,7 +370,7 @@ export default function OwnerRoutes({
     case 'reports':
       content = (
         <ReportsPage
-          bills={bills}
+          bills={activeBills}
           expenses={expenses}
           staff={staff}
           pigmy={pigmy}
@@ -322,7 +382,7 @@ export default function OwnerRoutes({
     case 'daybook':
       content = (
         <DaybookPage
-          bills={bills}
+          bills={activeBills}
           expenses={expenses}
           pigmy={pigmy}
           pigmyEntries={pigmyEntries}
@@ -349,7 +409,7 @@ export default function OwnerRoutes({
     default:
       content = (
         <DashboardPage
-          bills={bills}
+          bills={activeBills}
           expenses={expenses}
           staff={staff}
           pigmy={pigmy}

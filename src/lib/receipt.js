@@ -1,15 +1,48 @@
-// Thermal (mini printer) receipt: 58 mm (2 inch) or 80 mm (3 inch) paper.
+// Thermal (mini printer) receipt: 58 mm, 80 mm, or any paper width the owner types in (30 - 210 mm).
 // The slip is built as a small standalone HTML page and printed from a hidden
 // iframe, so only the slip prints (no blank / duplicate pages from the app).
 
 import { APP_NAME } from '@/lib/appConfig'
+import { getText } from '@/lib/localStore'
+import { notifyError } from '@/lib/toast'
 
 export const PAPER_OPTIONS = [
   ['58', '58 mm (2 inch mini printer)'],
   ['80', '80 mm (3 inch printer)'],
+  ['custom', 'Other size (enter width)'],
 ]
 
-export const PAPER_WIDTH_PX = { 58: 232, 80: 320 }
+export const MIN_PAPER_MM = 30
+export const MAX_PAPER_MM = 210
+export const DEFAULT_CUSTOM_MM = 72
+
+// Width of the paper in mm for the chosen option. A typed width is kept inside the allowed range.
+export function paperWidthMm(paper, customMm) {
+  if (paper === '80') return 80
+  if (paper === 'custom') {
+    const mm = Number(customMm)
+
+    return Number.isFinite(mm) && mm > 0 ? Math.min(MAX_PAPER_MM, Math.max(MIN_PAPER_MM, Math.round(mm))) : DEFAULT_CUSTOM_MM
+  }
+
+  return 58
+}
+
+// The paper width chosen in the invoice window (saved on this computer).
+export const savedPaperMm = () => paperWidthMm(getText('rd_receipt_paper'), getText('rd_receipt_mm'))
+
+// Printer choice (Windows app): printer = '' means the Windows default printer.
+// silent = print straight away, without the Windows print window.
+export const PRINTER_KEY = 'rd_printer'
+export const SILENT_KEY = 'rd_print_silent'
+
+export const getPrintPrefs = () => ({
+  printer: getText(PRINTER_KEY) || '',
+  silent: getText(SILENT_KEY) === '1',
+})
+
+// Preview size on screen (about 4 pixels per mm).
+export const paperPreviewPx = (widthMm) => Math.round(widthMm * 4)
 
 export const COPY_OPTIONS = [
   ['customer', 'Customer copy'],
@@ -36,9 +69,9 @@ const showDate = (iso) => {
   return y && m && d ? `${d}/${m}/${y}` : esc(iso || '')
 }
 
-export function buildReceiptHtml({ bill, restaurant = {}, copy = 'customer', paper = '58' }) {
-  const width = paper === '80' ? 80 : 58
-  const font = width === 80 ? 12 : 11
+export function buildReceiptHtml({ bill, restaurant = {}, copy = 'customer', paper = '58', customMm }) {
+  const width = paperWidthMm(paper, customMm)
+  const font = width >= 150 ? 14 : width >= 100 ? 13 : width >= 70 ? 12 : width >= 50 ? 11 : 10
   const owner = copy === 'owner'
 
   const items = (bill.items || [])
@@ -119,7 +152,8 @@ export function buildReceiptHtml({ bill, restaurant = {}, copy = 'customer', pap
 </body></html>`
 }
 
-export function printReceipt(html) {
+// Opens the normal print window (works in the browser and the Windows app).
+function printWithDialog(html) {
   const frame = document.createElement('iframe')
 
   frame.setAttribute('aria-hidden', 'true')
@@ -145,4 +179,20 @@ export function printReceipt(html) {
     // Fallback if the browser never fires afterprint.
     setTimeout(() => frame.isConnected && frame.remove(), 120000)
   }, 250)
+}
+
+// Windows app with "print without asking" turned on: straight to the printer.
+// If the printer refuses, the owner is told why and the normal print window opens instead.
+export async function printReceipt(html, widthMm = savedPaperMm()) {
+  const prefs = getPrintPrefs()
+
+  if (prefs.silent && window.rdDesktop?.printReceipt) {
+    const result = await window.rdDesktop.printReceipt({ html, widthMm, deviceName: prefs.printer })
+
+    if (result?.ok) return
+
+    notifyError(`Could not print directly (${result?.error || 'unknown error'}). Opening the print window instead.`)
+  }
+
+  printWithDialog(html)
 }

@@ -4,9 +4,9 @@ import {money} from '@/lib/format'
 
 const SOURCE_LABEL={expense:'EXPENSE / SALARY',bill:'SALE'}
 
-// Entries are never deleted. A wrong manual entry is fixed with "Reverse", which adds an opposite entry.
+// A wrong manual entry can be edited, or cancelled with "Reverse" (which adds an opposite entry and keeps the history).
 // Entries linked to an expense, staff payment or sale belong to that record and cannot be reversed here.
-export default function PigmyHistoryModal({account,entries,onReverse,onClose}) {
+export default function PigmyHistoryModal({account,entries,onReverse,onEdit,onClose}) {
   const mine=entries.filter(e=>e.accountId===account.id)
   let running=0
   const rows=[...mine].sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(e=>{
@@ -45,14 +45,17 @@ export default function PigmyHistoryModal({account,entries,onReverse,onClose}) {
                   <td className="px-4 py-3 text-slate-500">{e.note||'—'}</td>
                   <td className="px-4 py-3 font-semibold">{money(e.running)}</td>
                   <td className="px-4 py-3 text-right">
-                    {!e.reversalOf&&!e.reversed&&!e.source&&<button type="button" onClick={()=>onReverse(e)} className="text-xs font-bold text-orange-600">Reverse</button>}
+                    {!e.reversalOf&&!e.reversed&&!e.source&&<>
+                      <button type="button" onClick={()=>onEdit(e)} className="mr-3 text-xs font-bold text-slate-600 hover:text-orange-600">Edit</button>
+                      <button type="button" onClick={()=>onReverse(e)} className="text-xs font-bold text-orange-600">Reverse</button>
+                    </>}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-[11px] leading-5 text-slate-400">Entries are never deleted. Use Reverse to correct a manual deposit or withdrawal. Entries tagged EXPENSE / SALARY or SALE come from the Expenses, Staff or Billing pages.</p>
+        <p className="mt-3 text-[11px] leading-5 text-slate-400">Use Edit to correct the amount, date or note of a manual deposit or withdrawal. Reverse cancels it and keeps it in the history. Entries tagged EXPENSE / SALARY or SALE come from the Expenses, Staff or Billing pages.</p>
       </div>
     </div>
   )
