@@ -1,5 +1,3 @@
-export const REGISTRY_KEY = 'rd_registry'
-
 export const DAY_MS = 24 * 60 * 60 * 1000
 
 // planType: 'period' (days, needs renewal) or 'lifetime' (permanent, never expires).
@@ -25,38 +23,11 @@ function randomChars(length, chars) {
 export const generatePassword = () =>
   randomChars(8, PASSWORD_CHARS)
 
-export const randomSalt = () =>
-  randomChars(16, PASSWORD_CHARS)
-
 export const normalizeMobile = (value) =>
   String(value || '').replace(/\D/g, '').slice(-10)
 
 export const normalizeEmail = (value) =>
   String(value || '').trim().toLowerCase()
-
-export async function hashPassword(password, salt) {
-  const text = `${salt}:${password}`
-
-  if (globalThis.crypto?.subtle) {
-    const buffer = await crypto.subtle.digest(
-      'SHA-256',
-      new TextEncoder().encode(text)
-    )
-
-    return Array.from(
-      new Uint8Array(buffer),
-      (b) => b.toString(16).padStart(2, '0')
-    ).join('')
-  }
-
-  let h = 5381
-
-  for (const ch of text) {
-    h = ((h << 5) + h + ch.charCodeAt(0)) >>> 0
-  }
-
-  return `x${h.toString(16)}`
-}
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
@@ -95,8 +66,8 @@ export function validateRegistration(form, registry) {
     return 'Enter a valid amount received.'
   }
 
-  if ((form.password || '').length < 6) {
-    return 'Temporary password must be at least 6 characters.'
+  if ((form.password || '').length < 8) {
+    return 'Temporary password must be at least 8 characters.'
   }
 
   const mobile = normalizeMobile(form.mobile)
@@ -110,30 +81,6 @@ export function validateRegistration(form, registry) {
   }
 
   return ''
-}
-
-export async function createRestaurantRecord(form) {
-  const salt = randomSalt()
-  const lifetime = form.planType === 'lifetime'
-
-  return {
-    id: `rest_${Date.now().toString(36)}${randomChars(3, PASSWORD_CHARS)}`,
-    name: form.name.trim(),
-    ownerName: form.ownerName.trim(),
-    mobile: normalizeMobile(form.mobile),
-    email: normalizeEmail(form.email),
-    planType: lifetime ? 'lifetime' : 'period',
-    durationDays: lifetime ? null : Number(form.durationDays),
-    salt,
-    passwordHash: await hashPassword(form.password, salt),
-    createdAt: Date.now(),
-    // Plan starts on the owner's first login (when the device is linked).
-    activatedAt: null,
-    expiresAt: null,
-    // 1 account = 1 device. Set by the server on first login, cleared by "Reset device".
-    deviceId: null,
-    deviceBoundAt: null,
-  }
 }
 
 export function getRestaurantStatus(record, now = Date.now()) {
@@ -150,37 +97,6 @@ export function getRestaurantStatus(record, now = Date.now()) {
   }
 
   return 'active'
-}
-
-// Renew an existing subscription.
-// Pending restaurants get additional plan days.
-// Activated restaurants get additional expiry days.
-export function renewRecord(record, days, now = Date.now()) {
-  if (isLifetime(record)) {
-    throw new Error('Lifetime plans never expire, so they do not need renewal.')
-  }
-
-  const duration = Number(days)
-
-  if (!Number.isInteger(duration) || duration <= 0) {
-    throw new Error('Invalid renewal duration.')
-  }
-
-  if (!record.activatedAt) {
-    return {
-      ...record,
-      durationDays: Number(record.durationDays || 0) + duration,
-    }
-  }
-
-  const currentExpiry = Number(record.expiresAt || 0)
-  const base = Math.max(now, currentExpiry)
-
-  return {
-    ...record,
-    durationDays: Number(record.durationDays || 0) + duration,
-    expiresAt: base + duration * DAY_MS,
-  }
 }
 
 export const formatDate = (timestamp) =>

@@ -123,7 +123,7 @@ export async function create(c) {
   const generated = !password
 
   if (generated) password = randomPassword(8)
-  else if (password.length < 6) throw badRequest('Owner password must be at least 6 characters.')
+  else if (password.length < 8) throw badRequest('Owner password must be at least 8 characters.')
 
   await assertUnique(db, { email, mobile })
 
@@ -271,7 +271,7 @@ export async function subscriptions(c) {
 
   const { results } = await db
     .prepare(
-      `SELECT s.*, p.amount AS amount, p.method AS method
+      `SELECT s.*, p.amount AS amount, p.method AS method, p.type AS pay_type
          FROM subscriptions s
          LEFT JOIN payments p ON p.id = s.payment_id
         WHERE s.restaurant_id = ?

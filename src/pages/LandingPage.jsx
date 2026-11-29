@@ -1,5 +1,9 @@
+import { useState } from 'react'
 import {
+  ArrowRight,
   BarChart3,
+  CheckCircle2,
+  ChevronDown,
   DatabaseBackup,
   Download,
   HardDrive,
@@ -10,6 +14,7 @@ import {
   Printer,
   ReceiptText,
   ShieldCheck,
+  Sparkles,
   Users,
   UtensilsCrossed,
   Wallet,
@@ -19,20 +24,75 @@ import {
 import { DOWNLOAD, SUPPORT } from '@/lib/appConfig'
 
 const features = [
-  { icon: ReceiptText, title: 'Fast billing', text: 'Make a bill in a few taps, with GST, discounts and dine-in, takeaway or delivery.' },
-  { icon: Printer, title: 'Thermal printing', text: 'Print slips on 58 mm, 80 mm or any paper width, straight to your printer.' },
-  { icon: UtensilsCrossed, title: 'Menu & GST', text: 'Dishes, portions and prices in one place. Switch a dish off without losing old bills.' },
-  { icon: Wallet, title: 'Expenses & daybook', text: 'Record every expense and see the day’s cash and UPI in a clear daybook.' },
-  { icon: Users, title: 'Staff & salary', text: 'Staff profiles, advances and salary payments tracked month by month.' },
-  { icon: PiggyBank, title: 'Pigmy & investment', text: 'Keep deposits and withdrawals of your savings accounts with the daily books.' },
-  { icon: BarChart3, title: 'Reports', text: 'Daily, monthly and yearly sales and profit, ready when you need them.' },
-  { icon: DatabaseBackup, title: 'Backup & restore', text: 'Save all your data in one file and restore it on a new computer in a minute.' },
+  {
+    icon: ReceiptText,
+    title: 'Fast billing',
+    text: 'Make a bill in a few taps, with GST, discounts and dine-in, takeaway or delivery.',
+    tag: 'POS Core',
+  },
+  {
+    icon: Printer,
+    title: 'Thermal printing',
+    text: 'Print slips on 58 mm, 80 mm or any paper width, straight to your printer.',
+    tag: 'Direct Print',
+  },
+  {
+    icon: UtensilsCrossed,
+    title: 'Menu & GST',
+    text: 'Dishes, portions and prices in one place. Switch a dish off without losing old bills.',
+    tag: 'Tax Ready',
+  },
+  {
+    icon: Wallet,
+    title: 'Expenses & daybook',
+    text: 'Record every expense and see the day’s cash and UPI in a clear daybook.',
+    tag: 'Cash + UPI',
+  },
+  {
+    icon: Users,
+    title: 'Staff & salary',
+    text: 'Staff profiles, advances and salary payments tracked month by month.',
+    tag: 'Team Log',
+  },
+  {
+    icon: PiggyBank,
+    title: 'Pigmy & investment',
+    text: 'Keep deposits and withdrawals of your savings accounts with the daily books.',
+    tag: 'Savings',
+  },
+  {
+    icon: BarChart3,
+    title: 'Reports',
+    text: 'Daily, monthly and yearly sales and profit, ready when you need them.',
+    tag: 'Insights',
+  },
+  {
+    icon: DatabaseBackup,
+    title: 'Backup & restore',
+    text: 'Save all your data in one file and restore it on a new computer in a minute.',
+    tag: '1-File Safe',
+  },
 ]
 
 const steps = [
-  { title: 'Download and install', text: 'Install RestroDesk on the Windows computer at your counter.' },
-  { title: 'Sign in once', text: 'Use the mobile number and password you received. This one time needs internet.' },
-  { title: 'Work offline', text: 'Bill, print and manage your restaurant. No internet needed for daily work.' },
+  {
+    number: '01',
+    title: 'Download and install',
+    text: 'Install RestroDesk on the Windows computer at your counter.',
+    badge: 'Windows 10 / 11',
+  },
+  {
+    number: '02',
+    title: 'Sign in once',
+    text: 'Use the mobile number and password you received. This one time needs internet.',
+    badge: 'One-time setup',
+  },
+  {
+    number: '03',
+    title: 'Work offline',
+    text: 'Bill, print and manage your restaurant. No internet needed for daily work.',
+    badge: 'Zero lag',
+  },
 ]
 
 const faqs = [
@@ -61,7 +121,7 @@ function DownloadButton({ large = false }) {
   if (!ready) {
     return (
       <span
-        className={`inline-flex cursor-not-allowed items-center gap-2 rounded-xl bg-slate-200 font-bold text-slate-500 ${size}`}
+        className={`inline-flex cursor-not-allowed items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 font-bold text-slate-400 ${size}`}
       >
         <Download size={large ? 20 : 16} /> Download coming soon
       </span>
@@ -71,24 +131,111 @@ function DownloadButton({ large = false }) {
   return (
     <a
       href={DOWNLOAD.url}
-      className={`inline-flex items-center gap-2 rounded-xl bg-orange-600 font-bold text-white shadow-lg shadow-orange-600/25 transition hover:bg-orange-700 ${size}`}
+      className={`group relative inline-flex items-center gap-2.5 overflow-hidden rounded-xl bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 font-bold text-white shadow-lg shadow-orange-600/25 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-orange-600/35 active:translate-y-0 ${size}`}
     >
-      <Download size={large ? 20 : 16} /> Download for Windows
+      <Download
+        size={large ? 20 : 16}
+        className="transition-transform duration-300 group-hover:translate-y-0.5"
+      />
+      <span>Download for Windows</span>
+      <ArrowRight
+        size={large ? 18 : 15}
+        className="transition-transform duration-300 group-hover:translate-x-1"
+      />
     </a>
+  )
+}
+
+function FaqAccordion() {
+  const [openIndex, setOpenIndex] = useState(0)
+
+  return (
+    <div className="mt-8 space-y-3">
+      {faqs.map(({ q, a }, index) => {
+        const isOpen = openIndex === index
+
+        return (
+          <div
+            key={q}
+            className={`overflow-hidden rounded-2xl border transition-all duration-300 ${
+              isOpen
+                ? 'border-orange-200 bg-white shadow-md shadow-orange-950/5'
+                : 'border-slate-200/90 bg-white/80 hover:border-slate-300 hover:bg-white'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setOpenIndex(isOpen ? null : index)}
+              aria-expanded={isOpen}
+              className="flex w-full cursor-pointer items-center justify-between gap-4 p-5 text-left font-bold text-slate-900"
+            >
+              <span className="pr-2">{q}</span>
+              <span
+                className={`grid h-8 w-8 shrink-0 place-items-center rounded-full transition-all duration-300 ${
+                  isOpen
+                    ? 'rotate-180 bg-orange-600 text-white'
+                    : 'bg-orange-50 text-orange-600'
+                }`}
+              >
+                <ChevronDown size={18} />
+              </span>
+            </button>
+
+            <div
+              className={`grid transition-all duration-300 ease-out ${
+                isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+              }`}
+            >
+              <div className="overflow-hidden">
+                <p className="border-t border-slate-100 px-5 pb-5 pt-3 text-sm leading-6 text-slate-600">
+                  {a}
+                </p>
+              </div>
+            </div>
+          </div>
+        )
+      })}
+    </div>
   )
 }
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-white text-slate-900">
-      <header className="sticky top-0 z-10 border-b border-slate-100 bg-white/90 backdrop-blur">
+    <div className="min-h-screen bg-[#fffdfb] text-slate-900 selection:bg-orange-100 selection:text-orange-900">
+      <style>{`
+        @keyframes floatSlow {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-6px); }
+        }
+        @keyframes fadeUp {
+          from { opacity: 0; transform: translateY(14px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-float-slow {
+          animation: floatSlow 4.5s ease-in-out infinite;
+        }
+        .animate-fade-up {
+          animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+      `}</style>
+
+      {/* Sticky Header */}
+      <header className="sticky top-0 z-20 border-b border-orange-100/80 bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <div className="grid h-9 w-9 place-items-center rounded-xl bg-orange-600 text-white">
-              <UtensilsCrossed size={18} />
+            <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-orange-600 to-amber-500 text-white shadow-md shadow-orange-600/20 transition-transform duration-300 hover:scale-105">
+              <UtensilsCrossed size={19} />
             </div>
 
-            <span className="font-display text-lg font-extrabold">RestroDesk</span>
+            <div>
+              <span className="font-display block text-lg font-extrabold tracking-tight text-slate-900">
+                RestroDesk
+              </span>
+              <span className="hidden text-[11px] font-medium text-emerald-700 sm:inline-flex sm:items-center sm:gap-1">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                Offline Counter POS
+              </span>
+            </div>
           </div>
 
           <DownloadButton />
@@ -96,158 +243,290 @@ export default function LandingPage() {
       </header>
 
       <main>
-        <section className="mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pt-20">
-          <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-orange-700">
-              <WifiOff size={13} /> Works without internet
-            </span>
+        {/* Hero Section */}
+        <section className="relative overflow-hidden border-b border-orange-100/70 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-orange-100/70 via-amber-50/40 to-white">
+          <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-orange-300/20 blur-3xl" />
+          <div className="pointer-events-none absolute -left-24 top-40 h-72 w-72 rounded-full bg-amber-200/25 blur-3xl" />
 
-            <h1 className="font-display mt-5 text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">
-              Restaurant billing that never waits for the internet
-            </h1>
+          <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-16">
+            <div className="grid items-center gap-10 lg:grid-cols-12">
+              <div className="animate-fade-up lg:col-span-7">
+                <div className="inline-flex items-center gap-2 rounded-full border border-orange-200/80 bg-white/90 px-3.5 py-1.5 text-xs font-bold text-orange-700 shadow-sm">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-500 opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-orange-600" />
+                  </span>
+                  <WifiOff size={13} />
+                  Works without internet
+                </div>
 
-            <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600">
-              RestroDesk is billing and accounting software for restaurants. Install it on your counter computer,
-              and bills, menu, expenses and staff all stay with you, on your own PC.
-            </p>
+                <h1 className="font-display mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
+                  Restaurant billing that{' '}
+                  <span className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 bg-clip-text text-transparent">
+                    never waits
+                  </span>{' '}
+                  for the internet
+                </h1>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <DownloadButton large />
+                <p className="mt-5 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
+                  RestroDesk is billing and accounting software for restaurants. Install it on your counter computer,
+                  and bills, menu, expenses and staff all stay with you, on your own PC.
+                </p>
 
-              <p className="text-sm text-slate-500">
-                Windows 10 / 11 · 64-bit
-                <br />
-                Version {DOWNLOAD.version} · {DOWNLOAD.size}
-              </p>
-            </div>
-          </div>
+                <div className="mt-8 flex flex-wrap items-center gap-4">
+                  <DownloadButton large />
 
-          <div className="mt-12 grid gap-3 sm:grid-cols-3">
-            {[
-              { icon: HardDrive, title: 'Your data, your computer', text: 'Nothing is uploaded. Records live on your PC.' },
-              { icon: WifiOff, title: 'Internet only to sign in', text: 'Daily work needs no connection at all.' },
-              { icon: ShieldCheck, title: 'Safe if the plan ends', text: 'Billing locks, your data stays untouched.' },
-            ].map(({ icon: Icon, title, text }) => (
-              <div key={title} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5">
-                <Icon size={20} className="text-orange-600" />
-                <b className="mt-3 block">{title}</b>
-                <p className="mt-1 text-sm leading-6 text-slate-500">{text}</p>
+                  <div className="rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-2 text-xs text-slate-600 backdrop-blur-sm">
+                    <span className="font-semibold text-slate-800">Windows 10 / 11 · 64-bit</span>
+                    <br />
+                    Version {DOWNLOAD.version} · {DOWNLOAD.size}
+                  </div>
+                </div>
               </div>
-            ))}
-          </div>
-        </section>
 
-        <section className="border-y border-slate-100 bg-slate-50">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-            <h2 className="font-display text-3xl font-extrabold">Everything the counter needs</h2>
-            <p className="mt-2 max-w-xl text-slate-500">One app for billing, books and staff. No extra tools to buy.</p>
-
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {features.map(({ icon: Icon, title, text }) => (
-                <div key={title} className="rounded-2xl border border-slate-200 bg-white p-5">
-                  <div className="grid h-10 w-10 place-items-center rounded-xl bg-orange-50 text-orange-600">
-                    <Icon size={20} />
+              {/* Live Counter Preview Card */}
+              <div className="animate-float-slow lg:col-span-5">
+                <div className="rounded-3xl border border-orange-200/70 bg-white p-5 shadow-xl shadow-orange-950/5 sm:p-6">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                    <div className="flex items-center gap-2.5">
+                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-orange-50 text-orange-600">
+                        <ReceiptText size={18} />
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-slate-900">Counter #01 · Local PC</p>
+                        <p className="text-xs text-slate-500">Instant thermal slip ready</p>
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                      <Sparkles size={12} /> Offline Ready
+                    </span>
                   </div>
 
-                  <b className="mt-4 block">{title}</b>
-                  <p className="mt-1.5 text-sm leading-6 text-slate-500">{text}</p>
+                  <div className="mt-4 space-y-2.5 text-sm">
+                    <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5">
+                      <span className="font-medium text-slate-700">2× Paneer Tikka Roll</span>
+                      <span className="font-bold text-slate-900">₹280</span>
+                    </div>
+                    <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5">
+                      <span className="font-medium text-slate-700">1× Masala Chai Flask</span>
+                      <span className="font-bold text-slate-900">₹120</span>
+                    </div>
+                    <div className="flex items-center justify-between rounded-xl border border-dashed border-orange-200 bg-orange-50/50 px-3.5 py-2.5">
+                      <span className="text-xs font-semibold text-orange-800">GST + Daybook Sync</span>
+                      <span className="text-sm font-extrabold text-orange-600">₹420 Paid</span>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between pt-2 text-xs text-slate-500">
+                    <span className="inline-flex items-center gap-1.5">
+                      <CheckCircle2 size={14} className="text-emerald-600" />
+                      Stored locally on hard drive
+                    </span>
+                    <span className="font-semibold text-slate-700">80mm Slip</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 3 Trust Pillars */}
+            <div className="mt-12 grid gap-4 sm:grid-cols-3">
+              {[
+                {
+                  icon: HardDrive,
+                  title: 'Your data, your computer',
+                  text: 'Nothing is uploaded. Records live on your PC.',
+                },
+                {
+                  icon: WifiOff,
+                  title: 'Internet only to sign in',
+                  text: 'Daily work needs no connection at all.',
+                },
+                {
+                  icon: ShieldCheck,
+                  title: 'Safe if the plan ends',
+                  text: 'Billing locks, your data stays untouched.',
+                },
+              ].map(({ icon: Icon, title, text }) => (
+                <div
+                  key={title}
+                  className="group rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-md hover:shadow-orange-950/5"
+                >
+                  <div className="grid h-10 w-10 place-items-center rounded-xl bg-orange-50 text-orange-600 transition-colors duration-300 group-hover:bg-orange-600 group-hover:text-white">
+                    <Icon size={20} />
+                  </div>
+                  <b className="mt-3.5 block text-slate-900">{title}</b>
+                  <p className="mt-1 text-sm leading-6 text-slate-500">{text}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="font-display text-3xl font-extrabold">Start in three steps</h2>
-
-          <ol className="mt-10 grid gap-6 sm:grid-cols-3">
-            {steps.map((step, index) => (
-              <li key={step.title} className="relative rounded-2xl border border-slate-200 p-6">
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-orange-600 font-display text-sm font-extrabold text-white">
-                  {index + 1}
+        {/* Features Grid */}
+        <section className="border-b border-slate-100 bg-slate-50/80">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <span className="text-xs font-extrabold uppercase tracking-wider text-orange-600">
+                  All-in-one Counter Suite
                 </span>
-
-                <b className="mt-4 block text-lg">{step.title}</b>
-                <p className="mt-1.5 text-sm leading-6 text-slate-500">{step.text}</p>
-              </li>
-            ))}
-          </ol>
-
-          <div className="mt-10 rounded-2xl bg-slate-900 p-7 text-white sm:flex sm:items-center sm:justify-between sm:gap-6">
-            <div>
-              <b className="text-xl">Ready to try RestroDesk?</b>
-              <p className="mt-1 text-sm text-slate-300">
-                Download the installer, then call us for your restaurant login.
+                <h2 className="font-display mt-1 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+                  Everything the counter needs
+                </h2>
+              </div>
+              <p className="max-w-md text-sm leading-6 text-slate-500">
+                One app for billing, books and staff. No extra tools to buy.
               </p>
             </div>
 
-            <div className="mt-5 sm:mt-0">
-              <DownloadButton large />
-            </div>
-          </div>
-        </section>
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {features.map(({ icon: Icon, title, text, tag }) => (
+                <div
+                  key={title}
+                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-lg hover:shadow-orange-950/5"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="grid h-11 w-11 place-items-center rounded-xl bg-orange-50 text-orange-600 transition-all duration-300 group-hover:scale-105 group-hover:bg-orange-600 group-hover:text-white">
+                        <Icon size={20} />
+                      </div>
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 transition-colors group-hover:bg-orange-50 group-hover:text-orange-700">
+                        {tag}
+                      </span>
+                    </div>
 
-        <section className="border-t border-slate-100 bg-slate-50">
-          <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
-            <h2 className="font-display text-3xl font-extrabold">Questions</h2>
-
-            <div className="mt-8 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
-              {faqs.map(({ q, a }) => (
-                <details key={q} className="group p-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold">
-                    {q}
-                    <span className="text-xl text-orange-600 transition group-open:rotate-45">+</span>
-                  </summary>
-
-                  <p className="mt-3 text-sm leading-6 text-slate-600">{a}</p>
-                </details>
+                    <b className="mt-4 block text-base text-slate-900">{title}</b>
+                    <p className="mt-1.5 text-sm leading-6 text-slate-500">{text}</p>
+                  </div>
+                </div>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="font-display text-3xl font-extrabold">Need a login or help?</h2>
-          <p className="mt-2 text-slate-500">Your restaurant login is created by us. Get in touch and we will set you up.</p>
+        {/* 3 Steps & CTA Banner */}
+        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+          <div className="max-w-xl">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-orange-600">
+              Quick Setup
+            </span>
+            <h2 className="font-display mt-1 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+              Start in three steps
+            </h2>
+          </div>
+
+          <ol className="relative mt-10 grid gap-6 sm:grid-cols-3">
+            {steps.map((step) => (
+              <li
+                key={step.title}
+                className="group relative rounded-2xl border border-slate-200/90 bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-md"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-orange-600 to-amber-500 font-display text-sm font-extrabold text-white shadow-sm shadow-orange-600/20">
+                    {step.number}
+                  </span>
+                  <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-orange-700">
+                    {step.badge}
+                  </span>
+                </div>
+
+                <b className="mt-5 block text-lg text-slate-900">{step.title}</b>
+                <p className="mt-1.5 text-sm leading-6 text-slate-500">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+
+          <div className="relative mt-12 overflow-hidden rounded-3xl bg-gradient-to-r from-slate-950 via-slate-900 to-orange-950 p-7 text-white shadow-xl sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-9">
+            <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-orange-500/20 blur-2xl" />
+            <div className="relative">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-orange-300">
+                <Sparkles size={13} /> Counter Ready in Minutes
+              </span>
+              <b className="mt-3 block text-2xl font-extrabold tracking-tight">
+                Ready to try RestroDesk?
+              </b>
+              <p className="mt-1.5 text-sm text-slate-300">
+                Download the installer, then call us for your restaurant login.
+              </p>
+            </div>
+
+            <div className="relative mt-6 shrink-0 sm:mt-0">
+              <DownloadButton large />
+            </div>
+          </div>
+        </section>
+
+        {/* Interactive FAQ Accordion */}
+        <section className="border-t border-slate-100 bg-slate-50/80">
+          <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-20">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-orange-600">
+              FAQ
+            </span>
+            <h2 className="font-display mt-1 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+              Questions
+            </h2>
+
+            <FaqAccordion />
+          </div>
+        </section>
+
+        {/* Contact / Support */}
+        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-orange-600">
+            Onboarding & Support
+          </span>
+          <h2 className="font-display mt-1 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+            Need a login or help?
+          </h2>
+          <p className="mt-2 text-slate-500">
+            Your restaurant login is created by us. Get in touch and we will set you up.
+          </p>
 
           <div className="mt-8 grid gap-4 sm:grid-cols-3">
             <a
               href={`tel:${SUPPORT.phone.replace(/\s/g, '')}`}
-              className="rounded-2xl border border-slate-200 p-5 transition hover:border-orange-300"
+              className="group rounded-2xl border border-slate-200/90 bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-orange-300 hover:shadow-md"
             >
-              <Phone size={20} className="text-orange-600" />
-              <b className="mt-3 block">Call us</b>
-              <span className="text-sm text-slate-500">{SUPPORT.phone}</span>
+              <div className="grid h-10 w-10 place-items-center rounded-xl bg-orange-50 text-orange-600 transition-colors group-hover:bg-orange-600 group-hover:text-white">
+                <Phone size={20} />
+              </div>
+              <b className="mt-3.5 block text-slate-900">Call us</b>
+              <span className="mt-0.5 block text-sm text-slate-500">{SUPPORT.phone}</span>
             </a>
 
             <a
               href={`https://wa.me/${SUPPORT.whatsapp}`}
               target="_blank"
               rel="noreferrer"
-              className="rounded-2xl border border-slate-200 p-5 transition hover:border-orange-300"
+              className="group rounded-2xl border border-slate-200/90 bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-orange-300 hover:shadow-md"
             >
-              <MessageCircle size={20} className="text-orange-600" />
-              <b className="mt-3 block">WhatsApp</b>
-              <span className="text-sm text-slate-500">Message us anytime</span>
+              <div className="grid h-10 w-10 place-items-center rounded-xl bg-orange-50 text-orange-600 transition-colors group-hover:bg-orange-600 group-hover:text-white">
+                <MessageCircle size={20} />
+              </div>
+              <b className="mt-3.5 block text-slate-900">WhatsApp</b>
+              <span className="mt-0.5 block text-sm text-slate-500">Message us anytime</span>
             </a>
 
             <a
               href={`mailto:${SUPPORT.email}`}
-              className="rounded-2xl border border-slate-200 p-5 transition hover:border-orange-300"
+              className="group rounded-2xl border border-slate-200/90 bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-orange-300 hover:shadow-md"
             >
-              <Mail size={20} className="text-orange-600" />
-              <b className="mt-3 block">Email</b>
-              <span className="break-all text-sm text-slate-500">{SUPPORT.email}</span>
+              <div className="grid h-10 w-10 place-items-center rounded-xl bg-orange-50 text-orange-600 transition-colors group-hover:bg-orange-600 group-hover:text-white">
+                <Mail size={20} />
+              </div>
+              <b className="mt-3.5 block text-slate-900">Email</b>
+              <span className="mt-0.5 block break-all text-sm text-slate-500">{SUPPORT.email}</span>
             </a>
           </div>
 
-          <p className="mt-4 text-sm text-slate-400">{SUPPORT.hours}</p>
+          <p className="mt-5 text-sm text-slate-400">{SUPPORT.hours}</p>
         </section>
       </main>
 
-      <footer className="border-t border-slate-100">
-        <div className="mx-auto max-w-6xl px-4 py-6 text-sm text-slate-400 sm:px-6">
-          © {new Date().getFullYear()} RestroDesk. All rights reserved.
+      <footer className="border-t border-slate-100 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-sm text-slate-400 sm:flex-row sm:px-6">
+          <span>© {new Date().getFullYear()} RestroDesk. All rights reserved.</span>
+          <span>Built for fast, offline restaurant counters</span>
         </div>
       </footer>
     </div>

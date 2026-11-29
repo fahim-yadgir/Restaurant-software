@@ -1,14 +1,14 @@
 import {useMemo,useState} from 'react'
-import {Search,Eye,Ban,ChevronLeft,ChevronRight,Receipt} from 'lucide-react'
+import {Search,Eye,Ban,Receipt} from 'lucide-react'
 import Button from '@/components/ui/Button'
 import Badge from '@/components/ui/Badge'
 import Modal from '@/components/ui/Modal'
+import Pagination from '@/components/ui/Pagination'
 import InvoiceModal from '@/components/billing/InvoiceModal'
 import {money} from '@/lib/format'
 import {localDate} from '@/lib/pigmy'
 import {fmtDay} from '@/lib/staff'
 
-const PAGE_SIZE=20
 const input='rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm'
 
 const addDays=(day,n)=>{
@@ -26,6 +26,7 @@ export default function BillsPage({bills,restaurant,onCancelBill}) {
   const [status,setStatus]=useState('all') // all | active | cancelled
   const [method,setMethod]=useState('all') // all | Cash | UPI | Card ...
   const [page,setPage]=useState(1)
+  const [pageSize,setPageSize]=useState(20)
   const [viewing,setViewing]=useState(null)
   const [cancelling,setCancelling]=useState(null)
 
@@ -53,8 +54,8 @@ export default function BillsPage({bills,restaurant,onCancelBill}) {
   const active=filtered.filter(b=>!b.cancelled)
   const totalSales=active.reduce((t,b)=>t+Number(b.total||0),0)
   const cancelledCount=filtered.length-active.length
-  const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE))
-  const shown=filtered.slice((Math.min(page,pages)-1)*PAGE_SIZE,Math.min(page,pages)*PAGE_SIZE)
+  const pages=Math.max(1,Math.ceil(filtered.length/pageSize))
+  const shown=filtered.slice((Math.min(page,pages)-1)*pageSize,Math.min(page,pages)*pageSize)
 
   const change=setter=>v=>{setter(v);setPage(1)}
 
@@ -141,15 +142,7 @@ export default function BillsPage({bills,restaurant,onCancelBill}) {
             </tbody>
           </table>
         </div>
-        {filtered.length>PAGE_SIZE&&(
-          <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
-            <span>{filtered.length} bills · page {Math.min(page,pages)} of {pages}</span>
-            <div className="flex gap-1">
-              <button type="button" disabled={page<=1} onClick={()=>setPage(page-1)} className="rounded-lg border border-slate-200 p-1.5 disabled:opacity-40"><ChevronLeft size={15}/></button>
-              <button type="button" disabled={page>=pages} onClick={()=>setPage(page+1)} className="rounded-lg border border-slate-200 p-1.5 disabled:opacity-40"><ChevronRight size={15}/></button>
-            </div>
-          </div>
-        )}
+        <Pagination total={filtered.length} page={page} pageSize={pageSize} onPage={setPage} onPageSize={n=>{setPageSize(n);setPage(1)}} label="bills"/>
       </div>
 
       {viewing&&<InvoiceModal restaurant={restaurant} bill={viewing} onClose={()=>setViewing(null)}/>}

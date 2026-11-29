@@ -34,7 +34,7 @@ import {
   fetchRestaurants,
   getAdminToken,
 } from '@/lib/adminApi'
-import { getText, isDesktopApp, readLocal, removeLocal, setText } from '@/lib/localStore'
+import { getText, isDesktopApp, removeLocal, setText } from '@/lib/localStore'
 import { getOrCreateDeviceId } from '@/lib/device'
 import { notifyError } from '@/lib/toast'
 
@@ -56,16 +56,7 @@ import {
   verifyOwnerPassword,
 } from '@/lib/license'
 
-import {
-  DAY_MS,
-  REGISTRY_KEY,
-  createRestaurantRecord,
-  generatePassword,
-  normalizeEmail,
-  normalizeMobile,
-  planLabel,
-  renewRecord,
-} from '@/lib/registry'
+import { normalizeEmail, normalizeMobile } from '@/lib/registry'
 
 const KEYS = {
   role: 'rd_role',
@@ -94,8 +85,6 @@ export default function App() {
 
   // Deleted restaurants: null = not loaded yet (loaded only when that page is opened).
   const [deletedRestaurants, setDeletedRestaurants] = useState(null)
-
-  const [registry, setRegistry] = usePersistentState(REGISTRY_KEY, [])
 
   // Revenue page data { rows (grouped, for the charts), recent (last 10 payments) }.
   // null = not loaded (loaded when that page opens, and again after a payment changes).
@@ -149,18 +138,6 @@ export default function App() {
 
     return () => window.removeEventListener('popstate', onPop)
   }, [])
-
-  useEffect(() => {
-    const onStorage = (event) => {
-      if (event.key === REGISTRY_KEY) {
-        setRegistry(readLocal(REGISTRY_KEY, []))
-      }
-    }
-
-    window.addEventListener('storage', onStorage)
-
-    return () => window.removeEventListener('storage', onStorage)
-  }, [setRegistry])
 
   // A 401 from any admin call (expired or signed-out token) -> back to the login page.
   useEffect(() => {
@@ -581,8 +558,8 @@ export default function App() {
   }
 
   // On the website (not the Windows app) visitors only see the home page with the download button.
-  // The owner signs in inside the installed app. (`npm run dev` still allows the owner flow in the browser for testing.)
-  if (!isDesktopApp() && !import.meta.env.DEV) {
+  // The owner signs in only inside the installed app (`npm run electron`), never in the browser.
+  if (!isDesktopApp()) {
     return <LandingPage />
   }
 

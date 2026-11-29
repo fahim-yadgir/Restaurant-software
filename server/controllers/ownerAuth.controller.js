@@ -11,7 +11,7 @@ import { normalizeEmail, normalizeMobile } from '../utils/validate.js'
 import { assertNotLocked, attemptKey, clearFailures, recordFailure } from '../utils/rateLimit.js'
 import { DAY_MS } from '../services/plan.js'
 
-const MIN_PASSWORD_LENGTH = 6
+const MIN_PASSWORD_LENGTH = 8
 const MAX_IDENTIFIER_FAILURES = 5 // per account, per visitor
 const MAX_VISITOR_FAILURES = 30 // per visitor, across all accounts
 

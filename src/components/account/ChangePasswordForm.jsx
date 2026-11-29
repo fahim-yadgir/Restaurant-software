@@ -6,7 +6,7 @@ import Button from '@/components/ui/Button'
 
 import { notifySuccess, notifyError } from '@/lib/toast'
 
-export default function ChangePasswordForm({ onSubmit, onDone, minLength = 6 }) {
+export default function ChangePasswordForm({ onSubmit, onDone, minLength = 8 }) {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')

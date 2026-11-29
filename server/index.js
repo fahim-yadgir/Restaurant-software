@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
+import { secureHeaders } from 'hono/secure-headers'
 
 import { ApiError } from './utils/errors.js'
 import adminAuthRoutes from './routes/admin.auth.js'
@@ -8,6 +9,16 @@ import adminRevenueRoutes from './routes/admin.revenue.js'
 import ownerRoutes from './routes/owner.js'
 
 const app = new Hono()
+
+// Browser security headers on every API answer (no framing, no sniffing, HTTPS only).
+app.use('/api/*', secureHeaders({
+  strictTransportSecurity: 'max-age=31536000; includeSubDomains',
+  xFrameOptions: 'DENY',
+  referrerPolicy: 'no-referrer',
+  // The Windows app (another origin) must be able to read the owner answers.
+  crossOriginResourcePolicy: false,
+  crossOriginOpenerPolicy: false,
+}))
 
 // Secrets every API route needs. They come from .dev.vars (local) or
 // `wrangler secret put` (production).

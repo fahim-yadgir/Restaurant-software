@@ -1,11 +1,18 @@
+import {useState} from 'react'
 import Badge from '@/components/ui/Badge'
+import Pagination from '@/components/ui/Pagination'
 import {money} from '@/lib/format'
 
 // Money coming in. Everything else is money going out.
 const INCOME=['Sale Income','Investment Withdrawal']
 const toneOf=t=>t==='Sale Income'?'green':t.startsWith('Investment')?'blue':'orange'
 
-export default function DaybookTable({rows,title='Live accounting daybook',subtitle='Chronological sales, expense and investment entries'}) {
+export default function DaybookTable({rows,title='Live accounting daybook',subtitle='Chronological sales, expense and investment entries',paginate=false}) {
+  const [page,setPage]=useState(1)
+  const [pageSize,setPageSize]=useState(20)
+  const pages=Math.max(1,Math.ceil(rows.length/pageSize))
+  const cur=Math.min(page,pages)
+  const shown=paginate?rows.slice((cur-1)*pageSize,cur*pageSize):rows
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
@@ -22,7 +29,7 @@ export default function DaybookTable({rows,title='Live accounting daybook',subti
           </thead>
           <tbody>
             {rows.length===0&&<tr><td colSpan={5} className="px-5 py-10 text-center text-slate-400">No entries yet. Bills, expenses and bank entries will appear here.</td></tr>}
-            {rows.map((r,i)=>{
+            {shown.map((r,i)=>{
               const income=INCOME.includes(r.type)
               return (
                 <tr key={i} className="border-t border-slate-100">
@@ -37,6 +44,7 @@ export default function DaybookTable({rows,title='Live accounting daybook',subti
           </tbody>
         </table>
       </div>
+      {paginate&&<Pagination total={rows.length} page={page} pageSize={pageSize} onPage={setPage} onPageSize={n=>{setPageSize(n);setPage(1)}} label="entries"/>}
     </div>
   )
 }

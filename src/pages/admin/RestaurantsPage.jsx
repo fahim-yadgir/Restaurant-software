@@ -13,6 +13,7 @@ import Button from '@/components/ui/Button'
 import Modal from '@/components/ui/Modal'
 import CopyButton from '@/components/ui/CopyButton'
 import RestaurantRow from '@/components/admin/RestaurantRow'
+import SubscriptionHistory from '@/components/admin/SubscriptionHistory'
 
 import { PLAN_PRESETS } from '@/lib/appConfig'
 
@@ -747,6 +748,9 @@ export default function RestaurantsPage({
               </div>
               )}
 
+              {/* Every plan this restaurant has had */}
+              <SubscriptionHistory restaurant={current} now={now} />
+
               {/* Account actions */}
               <div className="border-t border-slate-100 pt-4">
                 <h3 className="mb-3 font-bold text-slate-800">
@@ -901,7 +905,7 @@ export default function RestaurantsPage({
               label="Temporary password"
               value={form.password}
               onChange={set('password')}
-              placeholder="Minimum 6 characters"
+              placeholder="Minimum 8 characters"
             />
 
             <Field

@@ -18,13 +18,6 @@ import usePersistentState from '@/hooks/usePersistentState'
 
 import { balancesOf, localDate, newId } from '@/lib/pigmy'
 
-import {
-  cleanExpenses,
-  cleanStaff,
-  cleanPigmy,
-  cleanPigmyEntries,
-} from '@/lib/seedCleanup'
-
 import { notifyError, notifySuccess } from '@/lib/toast'
 
 const DATA_KEYS = {
@@ -95,14 +88,12 @@ export default function OwnerRoutes({
 
   const [expenses, setExpenses] = usePersistentState(
     DATA_KEYS.expenses,
-    [],
-    cleanExpenses
+    []
   )
 
   const [staff, setStaff] = usePersistentState(
     DATA_KEYS.staff,
-    [],
-    cleanStaff
+    []
   )
 
   const [bills, setBills] = usePersistentState(
@@ -112,14 +103,12 @@ export default function OwnerRoutes({
 
   const [pigmy, setPigmy] = usePersistentState(
     DATA_KEYS.pigmy,
-    [],
-    cleanPigmy
+    []
   )
 
   const [pigmyEntries, setPigmyEntries] = usePersistentState(
     DATA_KEYS.pigmyEntries,
-    [],
-    cleanPigmyEntries
+    []
   )
 
   // Soft-deleted dishes stay stored (so old bills keep their names)

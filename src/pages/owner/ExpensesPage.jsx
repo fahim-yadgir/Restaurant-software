@@ -2,6 +2,7 @@ import {useState} from 'react'
 import {Plus,Pencil,Trash2} from 'lucide-react'
 import Button from '@/components/ui/Button'
 import Modal from '@/components/ui/Modal'
+import Pagination from '@/components/ui/Pagination'
 import ExpenseForm from '@/components/expenses/ExpenseForm'
 import {money} from '@/lib/format'
 import {newId,parsePaidFrom,balancesOf} from '@/lib/pigmy'
@@ -9,10 +10,15 @@ import {newId,parsePaidFrom,balancesOf} from '@/lib/pigmy'
 export default function ExpensesPage({expenses,setExpenses,accounts=[],entries=[],setEntries}) {
   const [adding,setAdding]=useState(false)
   const [editing,setEditing]=useState(null)
+  const [page,setPage]=useState(1)
+  const [pageSize,setPageSize]=useState(20)
   const [confirmAction,setConfirmAction]=useState(null) // {title, message, confirmText, onConfirm}
   const balances=balancesOf(accounts,entries)
   const bankName=id=>accounts.find(a=>a.id===id)?.bankName||'Bank account'
   const sorted=[...expenses].sort((a,b)=>String(b.date).localeCompare(String(a.date)))
+  const pages=Math.max(1,Math.ceil(sorted.length/pageSize))
+  const cur=Math.min(page,pages)
+  const shown=sorted.slice((cur-1)*pageSize,cur*pageSize)
 
   const add=({title,amount,category,date,paidFrom})=>{
     const {mode,accountId}=parsePaidFrom(paidFrom)
@@ -68,12 +74,12 @@ export default function ExpensesPage({expenses,setExpenses,accounts=[],entries=[
         <Button onClick={()=>setAdding(true)}><Plus size={15}/> Add expense</Button>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-        <table className="w-full min-w-[680px] text-left text-sm">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500"><tr>{['Date','Particulars','Category','Paid from','Amount','Actions'].map(x=><th className="px-5 py-4" key={x}>{x}</th>)}</tr></thead>
           <tbody>
             {sorted.length===0&&<tr><td colSpan={6} className="px-5 py-10 text-center text-slate-400">No expenses yet. Click “Add expense” to record one.</td></tr>}
-            {sorted.map(x=>(
+            {shown.map(x=>(
               <tr key={x.id} className="border-t border-slate-100">
                 <td className="px-5 py-4 text-slate-500">{x.date}</td>
                 <td className="px-5 py-4 font-semibold">{x.title}{x.staffId&&<div className="text-xs font-normal text-slate-400">Staff payment</div>}</td>
@@ -89,7 +95,8 @@ export default function ExpensesPage({expenses,setExpenses,accounts=[],entries=[
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
+        <Pagination total={sorted.length} page={page} pageSize={pageSize} onPage={setPage} onPageSize={n=>{setPageSize(n);setPage(1)}} label="expenses"/>
       </div>
 
       {confirmAction&&(

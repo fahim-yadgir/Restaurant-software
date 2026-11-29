@@ -43,4 +43,5 @@ export const toSubscription = (s) => ({
   createdAt: s.created_at,
   amount: s.amount ?? null,
   method: s.method ?? null,
+  payType: s.pay_type ?? null, // 'new' | 'renewal' | 'upgrade' | 'other' (from the payment, when there is one)
 })

@@ -95,6 +95,9 @@ export const apiUpdateRestaurant = async (id, body) =>
 export const apiRenewRestaurant = async (id, body) =>
   (await adminRequest(`${BASE}/${id}/renew`, { method: 'POST', body })).restaurant
 
+// A restaurant's plan history, newest first: [{ id, planType, durationDays, startsAt, endsAt, amount, method, payType, createdAt }]
+export const fetchSubscriptions = async (id) => (await adminRequest(`${BASE}/${id}/subscriptions`)).subscriptions
+
 export const apiDeleteRestaurant = (id) => adminRequest(`${BASE}/${id}`, { method: 'DELETE' })
 
 export const apiResetDevice = (id) => adminRequest(`${BASE}/${id}/reset-device`, { method: 'POST' })
