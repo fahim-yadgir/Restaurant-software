@@ -1,7 +1,7 @@
 import { getText, setText } from '@/lib/localStore'
 
 
-const DEVICE_STORAGE_KEY = 'restrodesk_installation_device_id'
+const DEVICE_STORAGE_KEY = 'billLezzet _installation_device_id'
 
 export function getOrCreateDeviceId() {
   // Windows app: the id comes from this computer itself (see electron/main.cjs).

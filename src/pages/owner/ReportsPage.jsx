@@ -283,7 +283,7 @@ export default function ReportsPage({
       new Blob([csv], { type: 'text/csv' })
     )
 
-    a.download = `restrodesk-report-${period}.csv`
+    a.download = `billLezzet -report-${period}.csv`
     a.click()
 
     URL.revokeObjectURL(a.href)

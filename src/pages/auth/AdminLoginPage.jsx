@@ -27,9 +27,9 @@ export default function AdminLoginPage({ onLogin }) {
 
   return <main className="grid min-h-screen bg-slate-50 lg:grid-cols-2">
     <section className="flex flex-col justify-between bg-[#171f2d] p-8 text-white sm:p-12 lg:p-16">
-      <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-xl bg-orange-500"><Utensils /></div><span className="font-display text-xl font-extrabold">RestroDesk POS</span></div>
+      <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-xl bg-orange-500"><Utensils /></div><span className="font-display text-xl font-extrabold">billLezzet  POS</span></div>
       <div className="max-w-xl py-12"><div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-orange-300"><ShieldCheck size={15}/> PLATFORM ADMINISTRATION</div><h1 className="font-display text-4xl font-extrabold leading-tight sm:text-5xl">Manage every restaurant from one place.</h1><p className="mt-5 max-w-md leading-7 text-slate-400">Sign in to manage restaurant accounts and subscription plans.</p></div>
-      <p className="text-xs text-slate-500">© 2026 RestroDesk · Platform Admin</p>
+      <p className="text-xs text-slate-500">© 2026 billLezzet  · Platform Admin</p>
     </section>
     <section className="flex items-center justify-center p-6">
       <form onSubmit={submit} className="w-full max-w-md space-y-5 rounded-2xl bg-white p-6 shadow-sm sm:p-9">

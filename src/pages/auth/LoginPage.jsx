@@ -61,7 +61,7 @@ export default function LoginPage({
           </div>
 
           <span className="font-display text-xl font-extrabold">
-            RestroDesk POS
+            billLezzet  POS
           </span>
         </div>
 
@@ -93,7 +93,7 @@ export default function LoginPage({
         </div>
 
         <p className="text-xs text-slate-500">
-          © 2026 RestroDesk
+          © 2026 billLezzet 
         </p>
 
       </div>
@@ -110,7 +110,7 @@ export default function LoginPage({
             </div>
 
             <h2 className="mt-2 font-display text-3xl font-extrabold">
-              {license ? license.restaurantName : 'Sign in to RestroDesk'}
+              {license ? license.restaurantName : 'Sign in to billLezzet '}
             </h2>
 
             <p className="mt-2 text-sm text-slate-500">

@@ -43,7 +43,7 @@ app.get('/api/health', async (c) => {
 
   return c.json({
     ok: true,
-    service: 'restrodesk-api',
+    service: 'billLezzet -api',
     db,
     restaurants,
     secrets,

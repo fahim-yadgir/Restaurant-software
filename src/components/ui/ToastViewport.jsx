@@ -60,10 +60,10 @@ export default function ToastViewport() {
       }
     }
 
-    window.addEventListener('restrodesk:toast', handleToast)
+    window.addEventListener('billLezzet :toast', handleToast)
 
     return () => {
-      window.removeEventListener('restrodesk:toast', handleToast)
+      window.removeEventListener('billLezzet :toast', handleToast)
     }
   }, [])
 

@@ -1,4 +1,4 @@
-# RestroDesk POS — Restaurant Billing & Subscription Platform (Frontend)
+# billLezzet  POS — Restaurant Billing & Subscription Platform (Frontend)
 
 A local-first restaurant POS. The **Platform Admin** (software owner) registers restaurants and issues activation codes; each **Restaurant Owner** activates the app once, then runs billing, menu, expenses, staff and reports offline until the subscription expires.
 
@@ -39,7 +39,7 @@ Imports use the `@` alias for `src/` (e.g. `import Button from '@/components/ui/
 ## Roles
 | Role | Who | Login | Home |
 |---|---|---|---|
-| Platform Admin | Software owner | `/admin/login` (demo: `admin@restrodesk.com` / `demo123`) | `/admin` |
+| Platform Admin | Software owner | `/admin/login` (demo: `admin@billLezzet .com` / `demo123`) | `/admin` |
 | Restaurant Owner | Owns one restaurant | `/` → activate → sign in with registered email/mobile + password | owner dashboard |
 
 Each role has its own route module (`src/app/AdminRoutes.jsx`, `src/app/OwnerRoutes.jsx`). `src/app/App.jsx` holds the shared state and the gates (admin login, activation, subscription check, owner login).

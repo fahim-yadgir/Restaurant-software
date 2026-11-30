@@ -30,7 +30,7 @@ export default function ClockProblemPage({ pcTime, expectedTime, onRecheck, onLo
         </div>
 
         <p className="text-sm leading-6 text-slate-600">
-          The date on this computer is behind the last time RestroDesk was used. Set the correct date and time
+          The date on this computer is behind the last time billLezzet  was used. Set the correct date and time
           in Windows, then connect to the internet and press the button below.
         </p>
 

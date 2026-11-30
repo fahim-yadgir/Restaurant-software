@@ -5,7 +5,7 @@
 // database is the only one that works, so changing it from the Account page really changes it.
 //
 // Forgot the password?  Delete the row, then the ADMIN_PASSWORD secret works again:
-//   npx wrangler d1 execute restrodesk --remote --command "DELETE FROM admins"
+//   npx wrangler d1 execute billLezzet  --remote --command "DELETE FROM admins"
 
 import { ApiError, badRequest } from '../utils/errors.js'
 import { hashPassword, safeEqual, verifyPassword } from '../utils/password.js'

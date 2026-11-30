@@ -1,7 +1,7 @@
 
 export function notify(message, type = 'success') {
   window.dispatchEvent(
-    new CustomEvent('restrodesk:toast', {
+    new CustomEvent('billLezzet :toast', {
       detail: {
         id: `${Date.now()}-${Math.random()}`,
         message,
@@ -24,7 +24,7 @@ export const notifyInfo = (message) =>
 export function notifyConfirm(message, title = 'Are you sure?') {
   return new Promise((resolve) => {
     window.dispatchEvent(
-      new CustomEvent('restrodesk:toast', {
+      new CustomEvent('billLezzet :toast', {
         detail: {
           id: `${Date.now()}-${Math.random()}`,
           message,

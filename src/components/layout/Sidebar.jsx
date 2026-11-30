@@ -62,7 +62,7 @@ export default function Sidebar({
       <div className="sidebar-brand">
         <div className="sidebar-logo">R</div>
         <div>
-          <b>RestroDesk</b>
+          <b>billLezzet </b>
           <small>
             {isAdmin ? 'PLATFORM ADMIN' : 'RESTAURANT WORKSPACE'}
           </small>

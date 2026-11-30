@@ -7,7 +7,7 @@ const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 
-const FORMAT = 'restrodesk-backup'
+const FORMAT = 'billLezzet -backup'
 const VERSION = 1
 
 // The only keys that go into a backup.
@@ -51,15 +51,15 @@ function readBackup(buffer) {
   try {
     file = JSON.parse(zlib.gunzipSync(buffer).toString('utf8'))
   } catch {
-    throw new Error('This is not a RestroDesk backup file.')
+    throw new Error('This is not a billLezzet  backup file.')
   }
 
   if (file?.format !== FORMAT || typeof file.payload !== 'string') {
-    throw new Error('This is not a RestroDesk backup file.')
+    throw new Error('This is not a billLezzet  backup file.')
   }
 
   if (file.version > VERSION) {
-    throw new Error('This backup was made by a newer version of RestroDesk. Update the software first.')
+    throw new Error('This backup was made by a newer version of billLezzet . Update the software first.')
   }
 
   if (sha(file.payload) !== file.checksum) {

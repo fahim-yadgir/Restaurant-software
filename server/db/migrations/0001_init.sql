@@ -1,4 +1,4 @@
--- RestroDesk: restaurants (account + plan + linked device) and payments (revenue).
+-- billLezzet : restaurants (account + plan + linked device) and payments (revenue).
 -- All times are Unix epoch milliseconds, same as the frontend (Date.now()).
 
 CREATE TABLE restaurants (

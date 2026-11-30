@@ -12,7 +12,7 @@
 // starts the plan; any other device is refused until the admin resets the device.
 //
 // VITE_API_BASE: leave empty when the app is served by the same server (web).
-// The Windows (Electron) app sets it to the server's address, e.g. https://restrodesk.example.workers.dev
+// The Windows (Electron) app sets it to the server's address, e.g. https://billLezzet .example.workers.dev
 
 import { verifyLicenseToken } from '@/lib/license'
 

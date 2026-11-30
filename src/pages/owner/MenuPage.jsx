@@ -197,7 +197,7 @@ export default function MenuPage({ foods = [], setFoods }) {
     const link = document.createElement('a')
 
     link.href = url
-    link.download = 'restrodesk-menu.csv'
+    link.download = 'billLezzet -menu.csv'
     link.click()
 
     URL.revokeObjectURL(url)

@@ -6,8 +6,46 @@ const crypto = require('node:crypto')
 const { execFileSync } = require('node:child_process')
 const { pathToFileURL } = require('node:url')
 
-const { openStore } = require('./db.cjs')
-const backup = require('./backup.cjs')
+// The database module is loaded inside try/catch: if its native part cannot load (for example a
+// broken install), the owner sees a clear message and a log file instead of an app that silently never opens.
+let openStore = null
+let backup = null
+let loadError = null
+
+try {
+  ;({ openStore } = require('./db.cjs'))
+  backup = require('./backup.cjs')
+} catch (error) {
+  loadError = error
+}
+
+// Writes the problem to %APPDATA%\RestroDesk\error.log and shows it, then closes the app.
+function reportFatal(error) {
+  let where = ''
+
+  try {
+    const dir = app.getPath('userData')
+
+    where = path.join(dir, 'error.log')
+    fs.mkdirSync(dir, { recursive: true })
+    fs.appendFileSync(where, `${new Date().toISOString()}\n${error?.stack || error}\n\n`)
+  } catch {
+    // the message below is still shown
+  }
+
+  try {
+    dialog.showErrorBox('RestroDesk could not start', `${error?.message || error}${where ? `\n\nDetails saved in:\n${where}` : ''}`)
+  } catch {
+    // nothing more to do
+  }
+
+  app.exit(1)
+}
+
+process.on('uncaughtException', (error) => {
+  if (app.isReady()) reportFatal(error)
+  else app.whenReady().then(() => reportFatal(error))
+})
 
 // ---------------------------------------------------------------
 // Device id: made from this computer's own id, not stored in the database, so copying the database
@@ -102,7 +140,14 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  store = openStore(path.join(app.getPath('userData'), 'restrodesk.db'))
+  if (loadError) return reportFatal(loadError)
+
+  try {
+    store = openStore(path.join(app.getPath('userData'), 'restrodesk.db'))
+  } catch (error) {
+    return reportFatal(error)
+  }
+
 
   ipcMain.on('store:loadAll', (event) => {
     event.returnValue = store.loadAll()

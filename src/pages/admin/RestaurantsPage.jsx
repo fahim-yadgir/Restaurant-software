@@ -118,7 +118,7 @@ const selectClass =
 
 function shareText(record, password) {
   return [
-    'RestroDesk - Restaurant details',
+    'billLezzet  - Restaurant details',
     `Restaurant: ${record.name}`,
     `Owner: ${record.ownerName}`,
     `Mobile: ${record.mobile}`,

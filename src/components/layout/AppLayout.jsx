@@ -50,7 +50,7 @@ export default function AppLayout({
       <div className="app-main">
         {!isAdmin && (
           <Topbar
-            title={titles[page] || 'RestroDesk POS'}
+            title={titles[page] || 'billLezzet  POS'}
             subtitle={license?.restaurantName || 'Restaurant workspace'}
             initialsFrom={license?.restaurantName}
             licenseStatus={licenseStatus}

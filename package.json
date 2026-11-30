@@ -1,5 +1,5 @@
 {
-  "name": "restrodesk-frontend",
+  "name": "billlezzet-frontend",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -9,9 +9,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "vite build && wrangler deploy",
-    "db:migrate:local": "wrangler d1 migrations apply restrodesk --local",
-    "db:migrate:remote": "wrangler d1 migrations apply restrodesk --remote",
-    "db:shell:local": "wrangler d1 execute restrodesk --local --command",
+    "db:migrate:local": "wrangler d1 migrations apply billLezzet --local",
+    "db:migrate:remote": "wrangler d1 migrations apply billLezzet --remote",
+    "db:shell:local": "wrangler d1 execute billLezzet --local --command",
     "keys": "node scripts/generate-keys.mjs",
     "build:app": "vite build --mode electron --outDir dist-app --emptyOutDir",
     "electron": "npm run build:app && electron .",
@@ -37,11 +37,11 @@
     "recharts": "^2.15.0"
   },
   "main": "electron/main.cjs",
-  "description": "RestroDesk - offline restaurant billing for Windows",
-  "author": "RestroDesk",
+  "description": "billLezzet - offline restaurant billing for Windows",
+  "author": "billLezzet",
   "build": {
-    "appId": "com.restrodesk.app",
-    "productName": "RestroDesk",
+    "appId": "com.billLezzet.app",
+    "productName": "billLezzet",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -71,8 +71,9 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "RestroDesk",
-      "deleteAppDataOnUninstall": false
+      "shortcutName": "billLezzet",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "billLezzet-setup-${version}.${ext}"
     }
   }
 }
